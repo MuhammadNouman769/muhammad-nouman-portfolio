@@ -28,7 +28,7 @@
   <div class="table-wrap"><table class="tbl">
     <thead><tr><th>When</th><th>Location</th><th>Device</th><th>Came from</th></tr></thead>
     <tbody>{% for d in page %}
-      <tr><td>{{ d.created_at|date:"j M Y, H:i" }}<small>{{ d.created_at|ago }}</small></td>
+      <tr><td>{{ d.created_at|date:"j M Y, H:i" }}<small>{{ d.created_at|ago }}{% if d.volume_no > 1 or book.is_multi_volume %} · Volume {{ d.volume_no }}{% endif %}</small></td>
         <td>{{ d.country|country }}<small>{{ d.ip|default:'Hidden' }}</small></td>
         <td>{{ d.browser }}<small>{{ d.os }} · {{ d.device }}</small></td>
         <td>{{ d.referrer|default:'Direct' }}</td></tr>

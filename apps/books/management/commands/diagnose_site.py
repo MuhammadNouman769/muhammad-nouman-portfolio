@@ -91,7 +91,8 @@ class Command(BaseCommand):
         try:
             from apps.books.models import Book
             for b in Book.objects.all():
-                for label, f in (('PDF', b.pdf_file), ('cover', b.cover_image)):
+                checks = [(f'PDF volume {x.number}' if b.is_multi_volume else 'PDF', x.file) for x in b.files] + [('cover', b.cover_image)]
+                for label, f in checks:
                     if not f:
                         continue
                     if os.path.exists(f.path):
@@ -107,7 +108,9 @@ class Command(BaseCommand):
         try:
             from apps.books.models import Book
             for b in Book.objects.filter(published=True)[:3]:
-                urls += [b.get_absolute_url(), b.get_read_url()] + ([b.get_file_url()] if b.has_pdf else [])
+                urls.append(b.get_absolute_url())
+                for x in b.files:
+                    urls += [x.get_read_url(), x.get_file_url()]
         except Exception:
             pass
         with override_settings(ALLOWED_HOSTS=['*']):

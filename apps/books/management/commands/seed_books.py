@@ -15,7 +15,7 @@ from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer
 
 from django.utils import timezone
 
-from apps.books.models import Book, BookDownload
+from apps.books.models import Book, BookDownload, BookVolume
 
 DUMMY = [
     # slug, title, subtitle, summary, language, pages, written_on, accent, featured
@@ -44,6 +44,12 @@ DUMMY = [
     ('dummy-testing-django', 'Testing Django Apps', 'Confidence ke sath ship karein',
      'Unit tests, fixtures, API tests aur CI: bugs ko production se pehle pakarna.', 'en', 68, date(2026, 2, 1), '#22764f', False),
 ]
+
+# Dummy books that have several volumes (Volume 1 is the book's own PDF): slug -> [(volume title, pages)]
+VOLUMES = {
+    'dummy-python-basics-urdu': [('Volume 2: Functions aur OOP', 60), ('Volume 3: Projects aur Practice', 48)],
+    'dummy-drf-zero-to-hero': [('Volume 2: Auth, Permissions aur Testing', 72)],
+}
 
 PURPOSE = ('Ye ek dummy (namoona) book hai jo sirf is section ko preview karne ke liye banayi gayi hai.\n\n'
            'Apni asli book dashboard se add karein, phir is dummy ko delete kar dein.')
@@ -81,6 +87,9 @@ class Command(BaseCommand):
         if opts['remove']:
             n = 0
             for b in Book.objects.filter(slug__in=slugs):
+                for v in b.volumes.all():
+                    if v.pdf_file:
+                        v.pdf_file.delete(save=False)
                 if b.pdf_file:
                     b.pdf_file.delete(save=False)
                 b.delete()
@@ -95,10 +104,20 @@ class Command(BaseCommand):
                 published=True))
             if not book.pdf_file:
                 book.pdf_file.save(f'{slug}.pdf', ContentFile(make_pdf(title, sub, summary)), save=True)
+            self._volumes(book, title, sub, summary)
             if was_new:
                 self._fake_downloads(book)
             created += was_new
         self.stdout.write(self.style.SUCCESS(f'{len(DUMMY)} dummy books ready ({created} new). Delete them with: python manage.py seed_books --remove'))
+
+    def _volumes(self, book, title, sub, summary):
+        """Give the multi-volume dummies their extra volumes (Volume 2, 3 ...). Safe to run again."""
+        wanted = VOLUMES.get(book.slug, [])
+        have = book.volumes.count()
+        for order, (vtitle, vpages) in enumerate(wanted[have:], start=have + 1):
+            vol = BookVolume(book=book, title=vtitle, pages=vpages, order=order)
+            vol.pdf_file.save(f'{book.slug}-v{order + 1}.pdf', ContentFile(make_pdf(f'{title}: {vtitle}', sub, summary)), save=False)
+            vol.save()
 
     def _fake_downloads(self, book):
         """Sample download history so the dashboard Downloads page has something to show."""
@@ -113,6 +132,7 @@ class Command(BaseCommand):
             dev, br, os_name = rnd.choice(agents)
             when = timezone.now() - timedelta(days=rnd.randint(0, 45), hours=rnd.randint(0, 23), minutes=rnd.randint(0, 59))
             rows.append(BookDownload(book=book, created_at=when, ip=f'203.0.113.{rnd.randint(1, 250)}', country=rnd.choice(countries),
-                                     device=dev, browser=br, os=os_name, referrer=rnd.choice(refs)))
+                                     device=dev, browser=br, os=os_name, referrer=rnd.choice(refs),
+                                     volume_no=rnd.randint(1, max(1, 1 + book.volumes.count()))))
         BookDownload.objects.bulk_create(rows)
         Book.objects.filter(pk=book.pk).update(download_count=n)

@@ -35,7 +35,7 @@
     <thead><tr><th>When</th><th>Book</th><th>Location</th><th>Device</th><th>Came from</th></tr></thead>
     <tbody>{% for d in recent %}
       <tr><td title="{{ d.created_at }}">{{ d.created_at|ago }}</td>
-        <td><a href="{% url 'dashboard:book_download_detail' d.book.pk %}"><b>{{ d.book.title }}</b></a></td>
+        <td><a href="{% url 'dashboard:book_download_detail' d.book.pk %}"><b>{{ d.book.title }}</b></a>{% if d.volume_no > 1 or d.book.is_multi_volume %}<small>Volume {{ d.volume_no }}</small>{% endif %}</td>
         <td>{{ d.country|country }}<small>{{ d.ip|default:'Hidden' }}</small></td>
         <td>{{ d.browser }}<small>{{ d.os }} · {{ d.device }}</small></td>
         <td>{{ d.referrer|default:'Direct' }}</td></tr>

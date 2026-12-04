@@ -24,7 +24,9 @@
       <p class="bk-by-line">By <b>{{ book.author|default:site.owner_name }}</b></p>
       <p class="lede">{{ book.summary }}</p>
       <div class="bk-actions bk-actions-lg">
-        {% if book.has_pdf %}
+        {% if book.is_multi_volume %}
+        <a class="btn btn-solid" href="#volumes">{{ book.volume_count }} volumes: read or download</a>
+        {% elif book.has_pdf %}
         <a class="btn btn-solid" href="{{ book.get_read_url }}" rel="nofollow">Read online</a>
         <a class="btn btn-ghost" href="{{ book.get_download_url }}" rel="nofollow" download>Download PDF{% if book.pdf_size %} ({{ book.pdf_size }}){% endif %}</a>
         {% else %}<span class="bk-soon">PDF coming soon</span>{% endif %}
@@ -35,9 +37,27 @@
         <div><dt>Written on</dt><dd>{{ book.written_on|date:"j M Y" }}</dd></div>
         <div><dt>Language</dt><dd>{{ book.get_language_display }}</dd></div>
         {% if book.pages %}<div><dt>Pages</dt><dd>{{ book.pages }}</dd></div>{% endif %}
-        {% if book.pdf_size %}<div><dt>File size</dt><dd>{{ book.pdf_size }}</dd></div>{% endif %}
+        {% if book.is_multi_volume %}<div><dt>Volumes</dt><dd>{{ book.volume_count }}</dd></div>{% elif book.pdf_size %}<div><dt>File size</dt><dd>{{ book.pdf_size }}</dd></div>{% endif %}
         {% if book.download_count %}<div><dt>Downloads</dt><dd>{{ book.download_count }}</dd></div>{% endif %}
       </dl>
+
+      {% if book.is_multi_volume %}
+      <div class="bk-sec bk-vols" id="volumes">
+        <h2>Volumes ({{ book.volume_count }})</h2>
+        <ol class="bk-vol-list">
+          {% for v in book.files %}
+          <li class="bk-vol">
+            <span class="bk-vol-no" aria-hidden="true">{{ v.number }}</span>
+            <div class="bk-vol-info"><b>{{ v.title }}</b><small>{% if v.pages %}{{ v.pages }} pages · {% endif %}PDF{% if v.size %} · {{ v.size }}{% endif %}</small></div>
+            <div class="bk-vol-actions">
+              <a class="btn btn-ghost btn-sm" href="{{ v.get_read_url }}" rel="nofollow" aria-label="Read {{ v.title }} online">Read online</a>
+              <a class="btn btn-solid btn-sm" href="{{ v.get_download_url }}" rel="nofollow" download aria-label="Download {{ v.title }}">Download</a>
+            </div>
+          </li>
+          {% endfor %}
+        </ol>
+      </div>
+      {% endif %}
 
       {% if book.purpose_paragraphs %}
       <div class="bk-desc bk-sec" id="purpose"><h2>Purpose of this book</h2>{% for p in book.purpose_paragraphs %}<p>{{ p }}</p>{% endfor %}</div>

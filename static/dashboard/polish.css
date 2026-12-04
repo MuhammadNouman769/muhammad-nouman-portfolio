@@ -109,3 +109,12 @@
 :root { --muted: #55554f; --ink-2: #2f3a38; }
 .delta, .delta.up { color: #0b6b55; } .delta.down { color: #a11d33; }
 .muted, .kpi-label, .kpi-meta { color: var(--muted) !important; }
+
+/* "More volumes" rows on the book form: one clear card per volume with visible labels */
+.fs[data-prefix="volumes"] .fs-row { display: grid; grid-template-columns: 1fr auto; gap: 12px 14px; align-items: start; padding: 14px; margin-top: 12px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid #0ebab1; border-radius: 14px; }
+.fs[data-prefix="volumes"] .fs-fields { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; }
+.fs[data-prefix="volumes"] .fs-field:nth-child(2) { grid-column: 1 / -1; order: 3; }
+.fs[data-prefix="volumes"] .fs-field label.sr { position: static; width: auto; height: auto; clip: auto; margin: 0 0 4px; overflow: visible; display: block; font-size: .78rem; font-weight: 650; letter-spacing: .02em; color: var(--muted); }
+.fs[data-prefix="volumes"] .fs-field input[type="file"] { width: 100%; padding: 10px; border: 1.5px dashed var(--line-2, #b9c9c7); border-radius: 12px; background: color-mix(in srgb, var(--panel) 80%, #0ebab1 8%); }
+.fs[data-prefix="volumes"] .fs-field a { overflow-wrap: anywhere; }
+@media (max-width: 760px) { .fs[data-prefix="volumes"] .fs-fields { grid-template-columns: 1fr; } .fs[data-prefix="volumes"] .fs-row { grid-template-columns: 1fr; } }

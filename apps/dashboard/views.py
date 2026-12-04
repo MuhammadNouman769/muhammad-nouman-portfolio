@@ -512,8 +512,8 @@ def book_downloads_export(request):
     resp = HttpResponse(content_type='text/csv; charset=utf-8')
     resp['Content-Disposition'] = f'attachment; filename="book-downloads-{timezone.localdate()}.csv"'
     w = csv.writer(resp)
-    w.writerow(['when', 'book', 'ip', 'country', 'device', 'browser', 'os', 'came_from'])
+    w.writerow(['when', 'book', 'volume', 'ip', 'country', 'device', 'browser', 'os', 'came_from'])
     for d in bstats.qs_for(days, book).select_related('book').iterator():
-        w.writerow([_csv_safe(x) for x in (timezone.localtime(d.created_at).strftime('%Y-%m-%d %H:%M'), d.book.title,
+        w.writerow([_csv_safe(x) for x in (timezone.localtime(d.created_at).strftime('%Y-%m-%d %H:%M'), d.book.title, d.volume_no,
                                            d.ip, d.country, d.device, d.browser, d.os, d.referrer)])
     return resp

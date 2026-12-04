@@ -12,6 +12,46 @@ def _lines(text):
     return [ln.strip(' \t-•*') for ln in (text or '').splitlines() if ln.strip(' \t-•*')]
 
 
+def human_size(fieldfile):
+    """'5.3 MB' / '75 KB' for a stored file, or '' when it is missing or unreadable."""
+    try:
+        size = fieldfile.size if fieldfile else 0
+    except (OSError, ValueError):
+        return ''
+    if not size:
+        return ''
+    if size >= 1024 * 1024:
+        return f'{size / 1024 / 1024:.1f} MB'
+    return f'{max(1, round(size / 1024))} KB'
+
+
+class BookFile:
+    """One downloadable PDF of a book (Volume 1 is Book.pdf_file, the rest are BookVolume rows)."""
+
+    def __init__(self, book, number, title, file, pages=None):
+        self.book, self.number, self.title, self.file, self.pages = book, number, title, file, pages
+
+    def __repr__(self):
+        return f'<BookFile {self.book.slug} #{self.number}>'
+
+    @property
+    def size(self):
+        return human_size(self.file)
+
+    @property
+    def filename(self):
+        return f'{self.book.slug}-volume-{self.number}.pdf' if self.book.is_multi_volume else f'{self.book.slug}.pdf'
+
+    def get_read_url(self):
+        return reverse('books:volume_read', args=[self.book.slug, self.number])
+
+    def get_file_url(self):
+        return reverse('books:volume_file', args=[self.book.slug, self.number])
+
+    def get_download_url(self):
+        return reverse('books:volume_download', args=[self.book.slug, self.number])
+
+
 class Book(models.Model):
     LANGUAGES = [('en', 'English'), ('ur', 'Urdu'), ('rur', 'Roman Urdu')]
 
@@ -29,7 +69,8 @@ class Book(models.Model):
     written_on = models.DateField(default=timezone.localdate, help_text='The date you wrote or finished the book.')
     cover_image = models.ImageField(upload_to='books/covers/', blank=True, null=True, help_text='Portrait cover (3:4). Without it a cover is generated from the title and accent colour.')
     cover_accent = models.CharField(max_length=7, default='#1f7a5a', help_text='Hex colour for the generated cover, e.g. #1f7a5a.')
-    pdf_file = models.FileField(upload_to='books/pdf/', blank=True, null=True, help_text='The PDF visitors can download. Max 50 MB.')
+    pdf_file = models.FileField(upload_to='books/pdf/', blank=True, null=True, help_text='The PDF visitors can download (Volume 1 when the book has several volumes). Max 50 MB.')
+    first_volume_title = models.CharField(max_length=80, blank=True, help_text='Only for books with several volumes: name of the first one, e.g. "Volume 1: Basics". Leave empty for "Volume 1".')
     download_count = models.PositiveIntegerField(default=0, editable=False)
     published = models.BooleanField(default=True, help_text='Untick to hide from the public site.')
     featured = models.BooleanField(default=False, help_text='Show first in the books list.')
@@ -65,9 +106,42 @@ class Book(models.Model):
     def get_file_url(self):
         return reverse('books:file', args=[self.slug])
 
+    # --- files: Volume 1 = pdf_file, Volume 2+ = BookVolume rows -------------------------------
+    @property
+    def files(self):
+        out = []
+        if self.pdf_file:
+            out.append(BookFile(self, 1, '', self.pdf_file, self.pages))
+        extras = [v for v in self.volumes.all() if v.pdf_file]
+        extras.sort(key=lambda v: (v.order, v.pk))
+        for v in extras:
+            out.append(BookFile(self, len(out) + 1, v.title.strip(), v.pdf_file, v.pages))
+        if len(out) > 1:
+            out[0].title = self.first_volume_title.strip() or 'Volume 1'
+            for f in out[1:]:
+                f.title = f.title or f'Volume {f.number}'
+        else:
+            for f in out:
+                f.title = f.title or self.title
+        return out
+
+    @property
+    def volume_count(self):
+        return len(self.files)
+
+    @property
+    def is_multi_volume(self):
+        return self.volume_count > 1
+
+    def get_file(self, number):
+        for f in self.files:
+            if f.number == number:
+                return f
+        return None
+
     @property
     def has_pdf(self):
-        return bool(self.pdf_file)
+        return self.volume_count > 0
 
     # --- names the redesigned (Xvera) book templates use; they map onto the real fields ---
     @property
@@ -91,16 +165,15 @@ class Book(models.Model):
 
     @property
     def pdf_size(self):
-        """Human readable size of the PDF, or empty when missing."""
-        try:
-            size = self.pdf_file.size if self.pdf_file else 0
-        except (OSError, ValueError):
-            return ''
-        if not size:
-            return ''
-        if size >= 1024 * 1024:
-            return f'{size / 1024 / 1024:.1f} MB'
-        return f'{max(1, round(size / 1024))} KB'
+        """Human readable size of the PDF (Volume 1), or empty when missing."""
+        return human_size(self.pdf_file)
+
+    @property
+    def files_summary(self):
+        n = self.volume_count
+        if n == 0:
+            return 'No PDF'
+        return f'{n} volumes' if n > 1 else (self.pdf_size or '1 PDF')
 
     @property
     def description_html(self):
@@ -127,9 +200,25 @@ class Book(models.Model):
         return f'{self.slug}.pdf'
 
 
+class BookVolume(models.Model):
+    """Volume 2, 3, ... of a book. Volume 1 is the book's own PDF."""
+    book = models.ForeignKey(Book, on_delete=models.CASCADE, related_name='volumes')
+    title = models.CharField(max_length=80, blank=True, help_text='e.g. "Volume 2: Advanced". Leave empty for "Volume N".')
+    pdf_file = models.FileField(upload_to='books/pdf/', help_text='PDF for this volume. Max 50 MB.')
+    pages = models.PositiveIntegerField(null=True, blank=True)
+    order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['order', 'id']
+
+    def __str__(self):
+        return f'{self.book} / {self.title or "volume"}'
+
+
 class BookDownload(models.Model):
     """One row per human PDF download (staff and bots are not logged)."""
     book = models.ForeignKey(Book, on_delete=models.CASCADE, related_name='downloads')
+    volume_no = models.PositiveSmallIntegerField(default=1, help_text='Which volume of the book was downloaded.')
     created_at = models.DateTimeField(default=timezone.now, db_index=True)
     ip = models.GenericIPAddressField(null=True, blank=True)
     country = models.CharField(max_length=2, blank=True)

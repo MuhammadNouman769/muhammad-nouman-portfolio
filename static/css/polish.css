@@ -108,3 +108,16 @@ html body .p-skill p { color: #334947; }
 html body .p-skill .tokens li::before { background: #0ebab1; }
 html body .p-skill .tokens li:nth-child(3n+2)::before { background: #f5b642; }
 html body .p-skill .tokens li:nth-child(3n+3)::before { background: #0ebab1; }
+
+
+/* books with several volumes */
+html body .bk-vol-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; }
+html body .bk-vol { display: flex; align-items: center; gap: 14px; padding: 14px 16px; background: #fff; border: 1px solid #d7e3e1; border-left: 4px solid #0ebab1; border-radius: 10px; transition: box-shadow .2s ease, border-color .2s ease; }
+html body .bk-vol:hover { box-shadow: 0 10px 24px rgba(10, 35, 33, .10); border-color: #0ebab1; }
+html body .bk-vol-no { flex: 0 0 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: #0a2321; color: #fff; font-weight: 700; }
+html body .bk-vol-info { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; }
+html body .bk-vol-info b { color: var(--pl-ink); overflow-wrap: anywhere; }
+html body .bk-vol-info small { color: var(--muted); }
+html body .bk-vol-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+html body .bk-readvol { display: block; margin-top: 4px; font-size: .55em; font-weight: 600; color: var(--pl-teal-text); }
+@media (max-width: 560px) { html body .bk-vol { flex-wrap: wrap; } html body .bk-vol-actions { width: 100%; justify-content: stretch; } html body .bk-vol-actions .btn { flex: 1 1 0; text-align: center; } }

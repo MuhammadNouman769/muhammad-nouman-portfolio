@@ -5,7 +5,7 @@ from django.forms import inlineformset_factory
 
 from apps.about.models import Education, Profile
 from apps.blog.models import Category, Post
-from apps.books.models import Book
+from apps.books.models import Book, BookVolume
 from apps.experience.models import Experience, ExperienceHighlight
 from apps.projects.models import Project, ProjectFeature, ProjectTag
 from apps.services.models import Service
@@ -209,7 +209,7 @@ class BookForm(DashModelForm):
     class Meta:
         model = Book
         fields = ['title', 'slug', 'subtitle', 'author', 'summary', 'description', 'purpose', 'audience', 'learn',
-                  'language', 'pages', 'written_on', 'cover_image', 'cover_accent', 'pdf_file',
+                  'language', 'pages', 'written_on', 'cover_image', 'cover_accent', 'pdf_file', 'first_volume_title',
                   'meta_description', 'featured', 'published']
         widgets = {'summary': forms.Textarea(attrs={'rows': 3, 'maxlength': 220}),
                    'description': forms.Textarea(attrs={'rows': 10}),
@@ -227,14 +227,40 @@ class BookForm(DashModelForm):
         return v.lower()
 
     def clean_pdf_file(self):
-        f = self.cleaned_data.get('pdf_file')
-        if f and hasattr(f, 'size') and hasattr(f, 'read') and not getattr(f, '_committed', False):
-            if not f.name.lower().endswith('.pdf'):
-                raise forms.ValidationError('Upload a .pdf file.')
-            if f.size > MAX_PDF:
-                raise forms.ValidationError('PDF is larger than 50 MB. Compress it and try again.')
-            head = f.read(5)
-            f.seek(0)
-            if head != b'%PDF-':
-                raise forms.ValidationError('This file is not a valid PDF.')
-        return f
+        return _validate_pdf(self.cleaned_data.get('pdf_file'))
+
+
+def _validate_pdf(f):
+    """Shared by the book form and the volume rows: .pdf name, <= MAX_PDF, real PDF header."""
+    if f and hasattr(f, 'size') and hasattr(f, 'read') and not getattr(f, '_committed', False):
+        if not f.name.lower().endswith('.pdf'):
+            raise forms.ValidationError('Upload a .pdf file.')
+        if f.size > MAX_PDF:
+            raise forms.ValidationError('PDF is larger than 50 MB. Compress it and try again.')
+        head = f.read(5)
+        f.seek(0)
+        if head != b'%PDF-':
+            raise forms.ValidationError('This file is not a valid PDF.')
+    return f
+
+
+class BookVolumeForm(RowForm):
+    def __init__(self, *a, **kw):
+        super().__init__(*a, **kw)
+        self.fields['title'].label = 'Volume title'
+        self.fields['pdf_file'].label = 'PDF file for this volume'
+        self.fields['pages'].label = 'Pages'
+
+    class Meta:
+        model = BookVolume
+        fields = ['title', 'pdf_file', 'pages', 'order']
+        widgets = {'order': forms.HiddenInput(),
+                   'title': forms.TextInput(attrs={'placeholder': 'Title, e.g. Volume 2: Advanced (optional)'}),
+                   'pages': forms.NumberInput(attrs={'placeholder': 'Pages (optional)', 'min': 1})}
+
+    def clean_pdf_file(self):
+        return _validate_pdf(self.cleaned_data.get('pdf_file'))
+
+
+BookVolumeFormSet = inlineformset_factory(Book, BookVolume, form=BookVolumeForm, fields=['title', 'pdf_file', 'pages', 'order'],
+                                          extra=0, can_delete=True)

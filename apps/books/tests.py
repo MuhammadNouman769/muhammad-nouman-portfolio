@@ -7,7 +7,8 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from .models import Book, BookDownload
+from .models import Book, BookDownload, BookVolume
+from .views import PER_PAGE
 
 User = get_user_model()
 PDF = b'%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n'
@@ -53,7 +54,8 @@ class BookDashboardTests(TestCase):
         d = {'title': 'My Django Book', 'slug': '', 'subtitle': '', 'summary': 'Short text.', 'description': '## Hi\n\nBody.',
              'author': 'Muhammad Nouman', 'purpose': 'To teach.', 'audience': 'Beginners\nBackend devs', 'learn': 'ORM\nDRF', 'language': 'rur',
              'pages': '120', 'written_on': '2026-03-05', 'cover_accent': '#3452e8', 'meta_description': '',
-             'published': 'on'}
+             'published': 'on', 'first_volume_title': '',
+             'volumes-TOTAL_FORMS': '0', 'volumes-INITIAL_FORMS': '0', 'volumes-MIN_NUM_FORMS': '0', 'volumes-MAX_NUM_FORMS': '1000'}
         d.update(over)
         return d
 
@@ -119,17 +121,18 @@ class BookPublicTests(TestCase):
         self.assertContains(r, 'href="/books/"')                 # header link
         self.assertContains(r, 'bk-grid')
 
-    def test_pagination_twelve_per_page(self):
-        for i in range(14):
-            make(f'Filler {i:02d}', written_on=date(2024, 1, 1 + i))
+    def test_pagination_per_page(self):
+        extra = 3
+        for i in range(PER_PAGE + extra - 1):                    # + the one published book from setUp
+            make(f'Filler {i:02d}', written_on=date(2024, 1, 1 + i % 28))
         p1 = self.client.get(reverse('books:index'))
-        self.assertEqual(len(p1.context['books']), 12)
+        self.assertEqual(len(p1.context['books']), PER_PAGE)
         self.assertContains(p1, 'aria-label="Book pages"')
         p2 = self.client.get(reverse('books:index') + '?page=2')
-        self.assertEqual(len(p2.context['books']), 3)           # 15 published in total
+        self.assertEqual(len(p2.context['books']), extra)
         self.assertEqual(self.client.get(reverse('books:index') + '?page=999').status_code, 200)
 
-    def test_no_pagination_for_twelve_or_fewer(self):
+    def test_no_pagination_for_one_page(self):
         self.assertNotContains(self.client.get(reverse('books:index')), 'Book pages')
 
     def test_detail_sections(self):
@@ -196,8 +199,8 @@ class SeedBooksTests(TestCase):
         first = Book.objects.get(slug='dummy-django-interview-prep')
         self.assertTrue(first.pdf_file.name.endswith('.pdf'))
         r = self.client.get(reverse('books:index'))
-        self.assertEqual(len(r.context['books']), 12)            # 13 books -> 12 + 1 on page 2
-        self.assertEqual(len(self.client.get(reverse('books:index') + '?page=2').context['books']), 1)
+        self.assertEqual(len(r.context['books']), PER_PAGE)      # 13 books: the rest is on page 2
+        self.assertEqual(len(self.client.get(reverse('books:index') + '?page=2').context['books']), 13 - PER_PAGE)
         dl = self.client.get(first.get_download_url())
         self.assertTrue(b''.join(dl.streaming_content).startswith(b'%PDF-'))
         call_command('seed_books', '--remove', verbosity=0)
@@ -306,7 +309,7 @@ class ReadOnlineAndAuthorTests(TestCase):
     def test_reader_page_embeds_inline_pdf_without_counting(self):
         r = self.client.get(self.book.get_read_url(), HTTP_USER_AGENT=BROWSER)
         self.assertEqual(r.status_code, 200)
-        self.assertContains(r, f'<iframe class="bk-reader" src="{self.book.get_file_url()}')
+        self.assertContains(r, f'<iframe class="bk-reader" src="{self.book.files[0].get_file_url()}')
         self.assertContains(r, 'noindex')
         self.assertContains(r, 'Download PDF')
         self.assertEqual(BookDownload.objects.count(), 0)
@@ -343,3 +346,197 @@ class ReadOnlineAndAuthorTests(TestCase):
         old.refresh_from_db(); keep.refresh_from_db()
         self.assertEqual((old.cover_accent, keep.cover_accent), ('#1f7a5a', '#a1b2c3'))
         self.assertEqual(Book._meta.get_field('cover_accent').default, '#1f7a5a')
+
+
+def vol_pdf(name='v.pdf'):
+    return SimpleUploadedFile(name, PDF, content_type='application/pdf')
+
+
+@override_settings(MEDIA_ROOT=TMP)
+class MultiVolumeTests(TestCase):
+    """A book can have Volume 1 (its own PDF) plus BookVolume rows for Volume 2, 3 ..."""
+
+    def setUp(self):
+        self.single = make('Single One', pdf_file=vol_pdf('one.pdf'))
+        self.multi = make('Many Parts', pdf_file=vol_pdf('m1.pdf'), first_volume_title='Volume 1: Basics')
+        BookVolume.objects.create(book=self.multi, title='Volume 2: Advanced', pdf_file=vol_pdf('m2.pdf'), pages=40, order=1)
+        BookVolume.objects.create(book=self.multi, title='', pdf_file=vol_pdf('m3.pdf'), order=2)
+        self.nopdf = make('No Files')
+
+    def test_file_counts_and_titles(self):
+        self.assertEqual(self.single.volume_count, 1)
+        self.assertFalse(self.single.is_multi_volume)
+        self.assertEqual(self.single.files_summary, self.single.pdf_size)
+        self.assertEqual(self.multi.volume_count, 3)
+        self.assertTrue(self.multi.is_multi_volume)
+        self.assertEqual([f.title for f in self.multi.files], ['Volume 1: Basics', 'Volume 2: Advanced', 'Volume 3'])
+        self.assertEqual([f.number for f in self.multi.files], [1, 2, 3])
+        self.assertEqual(self.multi.files_summary, '3 volumes')
+        self.assertEqual(self.nopdf.volume_count, 0)
+        self.assertFalse(self.nopdf.has_pdf)
+
+    def test_volumes_without_a_first_pdf_still_count(self):
+        b = make('Only Extras')
+        BookVolume.objects.create(book=b, pdf_file=vol_pdf('e.pdf'))
+        self.assertEqual(b.volume_count, 1)
+        self.assertEqual(b.files[0].number, 1)           # the first uploaded volume becomes Volume 1
+        self.assertEqual(self.client.get(b.get_download_url()).status_code, 200)
+
+    def test_card_single_downloads_multi_opens_detail(self):
+        r = self.client.get(reverse('books:index'))
+        self.assertContains(r, reverse('books:download', args=[self.single.slug]))
+        self.assertNotContains(r, reverse('books:download', args=[self.multi.slug]))
+        self.assertContains(r, f'{self.multi.get_absolute_url()}#volumes')
+        self.assertContains(r, '3 volumes')
+
+    def test_detail_single_has_direct_buttons_and_no_volume_list(self):
+        r = self.client.get(self.single.get_absolute_url())
+        self.assertContains(r, 'Read online')
+        self.assertContains(r, 'Download PDF')
+        self.assertNotContains(r, 'id="volumes"')
+
+    def test_detail_multi_lists_every_volume_with_links(self):
+        r = self.client.get(self.multi.get_absolute_url())
+        self.assertContains(r, 'id="volumes"')
+        for f in self.multi.files:
+            self.assertContains(r, f.title)
+            self.assertContains(r, f.get_read_url())
+            self.assertContains(r, f.get_download_url())
+        self.assertContains(r, '40 pages')
+
+    def test_each_volume_downloads_reads_and_streams(self):
+        for f in self.multi.files:
+            dl = self.client.get(f.get_download_url())
+            self.assertEqual(dl.status_code, 200)
+            self.assertIn(f'{self.multi.slug}-volume-{f.number}.pdf', dl['Content-Disposition'])
+            self.assertTrue(b''.join(dl.streaming_content).startswith(b'%PDF-'))
+            rd = self.client.get(f.get_read_url())
+            self.assertEqual(rd.status_code, 200)
+            self.assertContains(rd, f.get_file_url())
+            inline = self.client.get(f.get_file_url())
+            self.assertEqual(inline.status_code, 200)
+            self.assertEqual(inline['X-Frame-Options'], 'SAMEORIGIN')
+            self.assertIn('inline', inline['Content-Disposition'])
+
+    def test_single_book_keeps_old_urls_and_filename(self):
+        dl = self.client.get(self.single.get_download_url())
+        self.assertIn(f'{self.single.slug}.pdf', dl['Content-Disposition'])
+        self.assertNotIn('volume', dl['Content-Disposition'])
+        self.assertEqual(self.client.get(self.single.get_read_url()).status_code, 200)
+
+    def test_out_of_range_volume_is_404(self):
+        for name in ('volume_download', 'volume_read', 'volume_file'):
+            self.assertEqual(self.client.get(reverse(f'books:{name}', args=[self.multi.slug, 4])).status_code, 404)
+            self.assertEqual(self.client.get(reverse(f'books:{name}', args=[self.single.slug, 2])).status_code, 404)
+
+    def test_reader_has_previous_and_next_links(self):
+        mid = self.client.get(self.multi.files[1].get_read_url())
+        self.assertContains(mid, self.multi.files[0].get_read_url())
+        self.assertContains(mid, self.multi.files[2].get_read_url())
+        first = self.client.get(self.multi.files[0].get_read_url())
+        self.assertNotContains(first, '&larr; Volume')
+
+    def test_download_log_records_the_volume(self):
+        ua = {'HTTP_USER_AGENT': BROWSER}
+        self.client.get(self.multi.files[1].get_download_url(), **ua)
+        self.client.get(self.multi.files[2].get_download_url(), **ua)
+        self.client.get(self.single.get_download_url(), **ua)
+        self.assertEqual(sorted(BookDownload.objects.filter(book=self.multi).values_list('volume_no', flat=True)), [2, 3])
+        self.assertEqual(BookDownload.objects.get(book=self.single).volume_no, 1)
+        self.multi.refresh_from_db()
+        self.assertEqual(self.multi.download_count, 2)
+
+    def test_drafts_hide_volumes_from_visitors(self):
+        draft = make('Draft Parts', published=False, pdf_file=vol_pdf('d1.pdf'))
+        BookVolume.objects.create(book=draft, pdf_file=vol_pdf('d2.pdf'))
+        self.assertEqual(self.client.get(draft.files[1].get_download_url()).status_code, 404)
+
+    def test_missing_file_on_disk_is_404_not_500(self):
+        import os
+        os.remove(self.multi.files[1].file.path)
+        self.assertEqual(self.client.get(self.multi.files[1].get_download_url()).status_code, 404)
+        self.assertEqual(self.client.get(self.multi.get_absolute_url()).status_code, 200)   # page still renders
+
+
+@override_settings(MEDIA_ROOT=TMP)
+class VolumeDashboardTests(TestCase):
+    def setUp(self):
+        User.objects.create_user('boss', 'b@example.com', 'pw12345!x', is_staff=True)
+        self.client.login(username='boss', password='pw12345!x')
+        self.new = reverse('dashboard:resource_new', args=['books'])
+
+    def payload(self, **over):
+        d = {'title': 'Big Book', 'slug': '', 'subtitle': '', 'author': '', 'summary': 'Short.', 'description': '', 'purpose': '',
+             'audience': '', 'learn': '', 'language': 'en', 'pages': '', 'written_on': '2026-03-05', 'cover_accent': '#1f7a5a',
+             'meta_description': '', 'published': 'on', 'first_volume_title': '',
+             'volumes-TOTAL_FORMS': '0', 'volumes-INITIAL_FORMS': '0', 'volumes-MIN_NUM_FORMS': '0', 'volumes-MAX_NUM_FORMS': '1000'}
+        d.update(over)
+        return d
+
+    def test_form_shows_the_volumes_section(self):
+        r = self.client.get(self.new)
+        self.assertContains(r, 'More volumes')
+        self.assertContains(r, 'volumes-TOTAL_FORMS')
+
+    def test_add_book_with_two_extra_volumes(self):
+        data = self.payload(pdf_file=vol_pdf('one.pdf'), first_volume_title='Part One', **{
+            'volumes-TOTAL_FORMS': '2',
+            'volumes-0-title': 'Part Two', 'volumes-0-pdf_file': vol_pdf('two.pdf'), 'volumes-0-pages': '30', 'volumes-0-order': '1',
+            'volumes-1-title': '', 'volumes-1-pdf_file': vol_pdf('three.pdf'), 'volumes-1-pages': '', 'volumes-1-order': '2'})
+        r = self.client.post(self.new, data)
+        self.assertEqual(r.status_code, 302, getattr(r, 'context', None) and r.context['fsets'][0]['set'].errors)
+        book = Book.objects.get(title='Big Book')
+        self.assertEqual(book.volume_count, 3)
+        self.assertEqual([f.title for f in book.files], ['Part One', 'Part Two', 'Volume 3'])
+        self.assertEqual(self.client.get(book.get_absolute_url()).status_code, 200)
+        listing = self.client.get(reverse('dashboard:resource_list', args=['books']))
+        self.assertContains(listing, '3 volumes')
+
+    def test_volume_must_be_a_real_pdf(self):
+        bad = SimpleUploadedFile('fake.pdf', b'not a pdf at all', content_type='application/pdf')
+        data = self.payload(**{'volumes-TOTAL_FORMS': '1', 'volumes-0-pdf_file': bad, 'volumes-0-order': '1'})
+        r = self.client.post(self.new, data)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(Book.objects.count(), 0)
+        self.assertContains(r, 'not a valid PDF')
+
+    def test_edit_can_remove_a_volume_and_page_falls_back_to_single(self):
+        book = make('Two Parts', pdf_file=vol_pdf('a.pdf'))
+        vol = BookVolume.objects.create(book=book, title='Volume 2', pdf_file=vol_pdf('b.pdf'), order=1)
+        url = reverse('dashboard:resource_edit', args=['books', book.pk])
+        self.assertContains(self.client.get(url), 'Volume 2')
+        data = self.payload(title='Two Parts', **{
+            'volumes-TOTAL_FORMS': '1', 'volumes-INITIAL_FORMS': '1',
+            'volumes-0-id': str(vol.pk), 'volumes-0-book': str(book.pk), 'volumes-0-title': 'Volume 2', 'volumes-0-order': '1',
+            'volumes-0-DELETE': 'on'})
+        self.assertEqual(self.client.post(url, data).status_code, 302)
+        book = Book.objects.get(pk=book.pk)
+        self.assertEqual(book.volume_count, 1)
+        self.assertFalse(book.is_multi_volume)
+
+    def test_downloads_page_and_csv_show_the_volume(self):
+        book = make('Counted', pdf_file=vol_pdf('c1.pdf'))
+        BookVolume.objects.create(book=book, pdf_file=vol_pdf('c2.pdf'), order=1)
+        BookDownload.objects.create(book=book, volume_no=2, country='PK', device='desktop', browser='Chrome', os='Linux')
+        page = self.client.get(reverse('dashboard:book_downloads'))
+        self.assertContains(page, 'Volume 2')
+        csv = self.client.get(reverse('dashboard:book_downloads_export')).content.decode()
+        self.assertIn('volume', csv.splitlines()[0])
+        self.assertIn('Counted,2,', csv)
+        self.assertEqual(self.client.get(reverse('dashboard:book_download_detail', args=[book.pk])).status_code, 200)
+
+
+@override_settings(MEDIA_ROOT=TMP)
+class SeedVolumesTests(TestCase):
+    def test_dummy_multi_volume_books(self):
+        from django.core.management import call_command
+        call_command('seed_books', verbosity=0)
+        call_command('seed_books', verbosity=0)                    # idempotent: no duplicate volumes
+        py = Book.objects.get(slug='dummy-python-basics-urdu')
+        drf = Book.objects.get(slug='dummy-drf-zero-to-hero')
+        self.assertEqual((py.volume_count, drf.volume_count), (3, 2))
+        self.assertEqual(Book.objects.get(slug='dummy-git-for-teams').volume_count, 1)
+        for f in py.files:
+            self.assertTrue(b''.join(self.client.get(f.get_download_url()).streaming_content).startswith(b'%PDF-'))
+        call_command('seed_books', '--remove', verbosity=0)
+        self.assertEqual(BookVolume.objects.count(), 0)

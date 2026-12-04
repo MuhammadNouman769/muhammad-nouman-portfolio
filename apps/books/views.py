@@ -22,7 +22,7 @@ def _visible(request):
 
 
 def index(request):
-    base = Book.objects.filter(published=True)
+    base = Book.objects.filter(published=True).prefetch_related('volumes')
     # Category pills = the languages that actually have a published book.
     present = set(base.values_list('language', flat=True))
     categories = [{'slug': code, 'name': label} for code, label in Book.LANGUAGES if code in present]
@@ -44,54 +44,60 @@ def index(request):
 
 def detail(request, slug):
     book = get_object_or_404(_visible(request), slug=slug)
-    others = list(Book.objects.filter(published=True).exclude(pk=book.pk)[:3])
+    others = list(Book.objects.filter(published=True).exclude(pk=book.pk).prefetch_related('volumes')[:3])
     return render(request, 'books/detail.html', {
         'book': book, 'others': others, 'is_preview': not book.published,
     })
 
 
-def download(request, slug):
-    book = get_object_or_404(_visible(request), slug=slug)
-    if not book.has_pdf:
-        raise Http404('This book has no PDF yet.')
+def _volume_or_404(book, number):
+    vol = book.get_file(number)
+    if vol is None:
+        raise Http404('This book has no such PDF.')
+    return vol
+
+
+def _open_pdf(vol):
     try:
-        handle = book.pdf_file.open('rb')
+        return vol.file.open('rb')
     except (OSError, ValueError):
         raise Http404('The PDF file is missing.')
+
+
+def download(request, slug, n=1):
+    """Download volume n (1 for a single-PDF book). Counted once per human download."""
+    book = get_object_or_404(_visible(request), slug=slug)
+    vol = _volume_or_404(book, n)
+    handle = _open_pdf(vol)
     if not request.user.is_staff:
-        _log_download(request, book)
-    resp = FileResponse(handle, as_attachment=True, filename=book.filename, content_type='application/pdf')
+        _log_download(request, book, n)
+    resp = FileResponse(handle, as_attachment=True, filename=vol.filename, content_type='application/pdf')
     resp['X-Robots-Tag'] = 'noindex'
     return resp
 
 
-def _open_pdf(book):
-    if not book.has_pdf:
-        raise Http404('This book has no PDF yet.')
-    try:
-        return book.pdf_file.open('rb')
-    except (OSError, ValueError):
-        raise Http404('The PDF file is missing.')
-
-
-def read(request, slug):
+def read(request, slug, n=1):
     """Reader page: the PDF opens inside the site, nothing is downloaded or counted."""
     book = get_object_or_404(_visible(request), slug=slug)
-    if not book.has_pdf:
-        raise Http404('This book has no PDF yet.')
-    return render(request, 'books/read.html', {'book': book, 'is_preview': not book.published})
+    vol = _volume_or_404(book, n)
+    files = book.files
+    return render(request, 'books/read.html', {
+        'book': book, 'vol': vol, 'files': files, 'is_preview': not book.published,
+        'prev_vol': files[n - 2] if n > 1 else None, 'next_vol': files[n] if n < len(files) else None,
+    })
 
 
 @xframe_options_sameorigin
-def file(request, slug):
+def file(request, slug, n=1):
     """The PDF shown inline (used by the reader page's frame and 'open in new tab')."""
     book = get_object_or_404(_visible(request), slug=slug)
-    resp = FileResponse(_open_pdf(book), as_attachment=False, filename=book.filename, content_type='application/pdf')
+    vol = _volume_or_404(book, n)
+    resp = FileResponse(_open_pdf(vol), as_attachment=False, filename=vol.filename, content_type='application/pdf')
     resp['X-Robots-Tag'] = 'noindex'
     return resp
 
 
-def _log_download(request, book):
+def _log_download(request, book, volume_no=1):
     ua = request.META.get('HTTP_USER_AGENT', '')
     device, browser, os_name, is_bot = parse_ua(ua)
     if is_bot:
@@ -104,6 +110,6 @@ def _log_download(request, book):
         ref = referrer_domain(request.META.get('HTTP_REFERER', ''), request.get_host()) or ''
     except Exception:
         ref = ''
-    BookDownload.objects.create(book=book, ip=ip, country=(country or '')[:2], device=device[:20],
+    BookDownload.objects.create(book=book, volume_no=volume_no, ip=ip, country=(country or '')[:2], device=device[:20],
                                 browser=(browser or '')[:40], os=(os_name or '')[:40], referrer=ref[:200])
     Book.objects.filter(pk=book.pk).update(download_count=F('download_count') + 1)

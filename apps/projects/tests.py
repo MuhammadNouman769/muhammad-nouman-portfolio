@@ -62,7 +62,7 @@ class SeedTests(TestCase):
         self.assertContains(response, 'Case studies')
         self.assertContains(response, '>Projects</a>')
 
-    def test_projects_are_paginated_in_batches_of_twelve(self):
+    def test_projects_are_paginated_in_batches_of_nine(self):
         for number in range(13):
             Project.objects.create(
                 title=f'Pagination project {number}',
@@ -72,14 +72,14 @@ class SeedTests(TestCase):
             )
 
         first_page = self.client.get(reverse('projects:projects'))
-        self.assertEqual(len(first_page.context['projects']), 12)
+        self.assertEqual(len(first_page.context['projects']), 9)
         self.assertTrue(first_page.context['page_obj'].has_next())
         self.assertContains(first_page, 'Project pages')
 
         second_page = self.client.get(reverse('projects:projects'), {'page': 2})
         self.assertEqual(second_page.context['page_obj'].number, 2)
-        self.assertEqual(second_page.context['page_obj'].start_index(), 13)
-        self.assertLessEqual(len(second_page.context['projects']), 12)
+        self.assertEqual(second_page.context['page_obj'].start_index(), 10)
+        self.assertLessEqual(len(second_page.context['projects']), 9)
 
     def test_project_filters_apply_before_pagination_and_are_preserved(self):
         for number in range(13):
@@ -95,7 +95,7 @@ class SeedTests(TestCase):
         params = {'q': 'Needle', 'status': Project.STATUS_LIVE, 'tech': 'Python'}
         first_page = self.client.get(reverse('projects:projects'), params)
         self.assertEqual(first_page.context['page_obj'].paginator.count, 13)
-        self.assertEqual(len(first_page.context['projects']), 12)
+        self.assertEqual(len(first_page.context['projects']), 9)
         live_filter = next(option for option in first_page.context['status_filters'] if option['label'] == 'Live')
         self.assertIn('q=Needle', live_filter['url'])
         self.assertIn('tech=Python', live_filter['url'])
@@ -105,5 +105,5 @@ class SeedTests(TestCase):
         self.assertIn('status=live', next_page_link['url'])
         self.assertIn('tech=Python', next_page_link['url'])
         next_page = self.client.get(reverse('projects:projects'), {**params, 'page': 2})
-        self.assertEqual(len(next_page.context['projects']), 1)
+        self.assertEqual(len(next_page.context['projects']), 4)   # 13 matches, 9 per page
         self.assertEqual(next_page.context['status_filter'], Project.STATUS_LIVE)
