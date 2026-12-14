@@ -92,11 +92,12 @@ class SiteSettingsForm(DashModelForm):
     class Meta:
         model = SiteSettings
         exclude = ['updated_at']
-        widgets = {'hero_text': forms.Textarea(attrs={'rows': 4}), 'meta_description': forms.Textarea(attrs={'rows': 3})}
+        widgets = {'payment_details': forms.Textarea(attrs={'rows': 4}), 'hero_text': forms.Textarea(attrs={'rows': 4}), 'meta_description': forms.Textarea(attrs={'rows': 3})}
 
     clean_portrait = lambda self: self._check_upload('portrait')  # noqa: E731
     clean_og_image = lambda self: self._check_upload('og_image')  # noqa: E731
     clean_resume = lambda self: self._check_upload('resume')  # noqa: E731
+    clean_payment_qr = lambda self: self._check_upload('payment_qr')  # noqa: E731
 
 
 class SkillCategoryForm(DashModelForm):
@@ -209,7 +210,7 @@ class BookForm(DashModelForm):
     class Meta:
         model = Book
         fields = ['title', 'slug', 'subtitle', 'author', 'summary', 'description', 'purpose', 'audience', 'learn',
-                  'language', 'pages', 'written_on', 'cover_image', 'cover_accent', 'pdf_file', 'first_volume_title',
+                  'language', 'pages', 'written_on', 'download_price', 'cover_image', 'cover_accent', 'pdf_file', 'first_volume_title',
                   'meta_description', 'featured', 'published']
         widgets = {'summary': forms.Textarea(attrs={'rows': 3, 'maxlength': 220}),
                    'description': forms.Textarea(attrs={'rows': 10}),

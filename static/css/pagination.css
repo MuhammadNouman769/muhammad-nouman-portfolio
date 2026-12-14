@@ -1,0 +1,27 @@
+/* Shared pagination (public site + dashboard): a rounded bar with Previous / numbered pills / Next. */
+.pgn { display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 44px 0 8px; font-family: inherit; }
+.pgn-info { margin: 0; font-size: .88rem; color: #4a625f; }
+.pgn-info b { color: #0a2321; font-weight: 700; }
+.pgn-bar { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 6px; background: #fff; border: 1px solid #d7e3e1; border-radius: 999px; box-shadow: 0 14px 34px -22px rgba(10, 35, 33, .45); }
+.pgn-pages { display: flex; align-items: center; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.pgn-pages li { display: block; margin: 0; padding: 0; }
+.pgn-btn, .pgn-page { display: inline-grid; place-items: center; height: 40px; border-radius: 999px; font: inherit; font-size: .95rem; font-weight: 650; line-height: 1; color: #0a2321; text-decoration: none; border: 0; background: transparent; cursor: pointer; transition: background-color .18s ease, color .18s ease, transform .18s ease, box-shadow .18s ease; }
+.pgn-btn { grid-auto-flow: column; gap: 6px; padding: 0 16px 0 12px; }
+.pgn-next { padding: 0 12px 0 16px; }
+.pgn-btn svg { width: 16px; height: 16px; }
+.pgn-page { min-width: 40px; padding: 0 6px; }
+a.pgn-btn:hover, a.pgn-page:hover { background: #dff4f2; color: #0a2321; transform: translateY(-2px); }
+a.pgn-btn:active, a.pgn-page:active { transform: translateY(0); }
+.pgn-page.is-current { background: #0a2321; color: #fff; cursor: default; box-shadow: 0 0 0 3px rgba(14, 186, 177, .38); }
+.pgn-btn.is-disabled { opacity: .38; cursor: not-allowed; }
+.pgn-gap { display: inline-grid; place-items: center; min-width: 26px; height: 40px; color: #4a625f; letter-spacing: .1em; }
+.pgn-compact { display: none; padding: 0 6px; font-size: .9rem; font-weight: 650; color: #0a2321; white-space: nowrap; }
+.pgn a:focus-visible { outline: 2px solid #0ebab1; outline-offset: 2px; }
+.content .pgn { margin: 26px 0 6px; }
+@media (max-width: 640px) {
+  .pgn { margin-top: 32px; }
+  .pgn-pages { display: none; }
+  .pgn-compact { display: inline-block; }
+  .pgn-btn { padding: 0 14px 0 10px; } .pgn-next { padding: 0 10px 0 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .pgn-btn, .pgn-page { transition: none; } a.pgn-btn:hover, a.pgn-page:hover { transform: none; } }

@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load pagination %}
 {% block title %}Blog: Django, architecture and engineering notes | {{ site.owner_name }}{% endblock %}
 {% block meta_description %}Practical writing on Django, DRF, Celery, multi-tenant design and deployment, from a backend engineer who ships marketplaces and SaaS.{% endblock %}
 {% block jsonld %}
@@ -27,15 +28,6 @@
     {% empty %}<p class="empty">No articles yet.</p>{% endfor %}
   </div>
 
-  {% if page.paginator.num_pages > 1 %}
-  <nav class="pagination" aria-label="Blog pages">
-    {% if page.has_previous %}<a class="pg pg-nav" rel="prev" href="?{% if active_category %}c={{ active_category.slug }}&amp;{% endif %}page={{ page.previous_page_number }}#articles">&larr; Newer</a>{% endif %}
-    {% for n in page.paginator.page_range %}
-      {% if n == page.number %}<span class="pg on" aria-current="page">{{ n }}</span>
-      {% else %}<a class="pg" href="?{% if active_category %}c={{ active_category.slug }}&amp;{% endif %}page={{ n }}#articles">{{ n }}</a>{% endif %}
-    {% endfor %}
-    {% if page.has_next %}<a class="pg pg-nav" rel="next" href="?{% if active_category %}c={{ active_category.slug }}&amp;{% endif %}page={{ page.next_page_number }}#articles">Older &rarr;</a>{% endif %}
-  </nav>
-  {% endif %}
+  {% paginate page "Blog pages" "articles" %}
 </section>
 {% endblock %}

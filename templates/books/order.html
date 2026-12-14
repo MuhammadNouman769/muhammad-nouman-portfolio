@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}Your order: {{ book.title }} | {{ site.owner_name }}{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block content %}
+<section class="wrap bk-pay" data-sec="Order">
+  <h1>{{ book.title }}</h1>
+  {% if order.can_download %}
+    <p class="lede">Payment approved. Your download is ready until {{ order.expires_at|date:"j M Y" }}.</p>
+    <div class="bk-actions">{% for v in book.files %}<a class="btn btn-solid" href="{{ v.get_download_url }}?order={{ order.token }}" rel="nofollow">Download{% if book.is_multi_volume %} {{ v.title }}{% else %} PDF{% endif %}</a>{% endfor %}</div>
+  {% elif order.status == 'pending' %}
+    <p class="lede">Receipt received. It is waiting for approval.</p>
+    <p><b>Save this page's link.</b> Open it again later to download.</p>
+    <div class="bk-actions"><button class="btn btn-ghost" type="button" data-copylink>Copy link</button><a class="btn btn-ghost" href="">Check again</a></div>
+  {% elif order.status == 'rejected' %}
+    <p class="lede">The receipt could not be verified.</p>
+    <p><a href="{% url 'books:buy' book.slug %}">Send it again</a>{% if site.whatsapp_url %} or <a href="{{ site.whatsapp_url }}" target="_blank" rel="noopener">message on WhatsApp</a>{% endif %}.</p>
+  {% else %}
+    <p class="lede">This download link has expired.</p>
+    {% if site.whatsapp_url %}<p><a href="{{ site.whatsapp_url }}" target="_blank" rel="noopener">Message on WhatsApp</a> to renew it.</p>{% endif %}
+  {% endif %}
+  <p><a href="{% url 'books:read' book.slug %}">Read online</a></p>
+</section>
+{% endblock %}

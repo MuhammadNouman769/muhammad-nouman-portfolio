@@ -16,6 +16,9 @@ urlpatterns = [
     path('visitors/export.csv', views.visitors_export, name='visitors_export'),
     path('visitors/<int:pk>/', views.visitor_detail, name='visitor_detail'),
 
+    path('orders/', views.book_orders, name='book_orders'),
+    path('orders/<int:pk>/<str:action>/', views.book_order_action, name='book_order_action'),
+
     path('downloads/', views.book_downloads, name='book_downloads'),
     path('downloads/export.csv', views.book_downloads_export, name='book_downloads_export'),
     path('downloads/<int:pk>/', views.book_download_detail, name='book_download_detail'),

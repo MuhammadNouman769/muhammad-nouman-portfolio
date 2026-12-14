@@ -1,12 +1,14 @@
 import csv
 import json
 from datetime import timedelta
+from urllib.parse import quote
 
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import user_passes_test
 from django.core.cache import cache
+from django.core.mail import send_mail
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, Max, Q
@@ -18,6 +20,7 @@ from django.views.decorators.http import require_POST
 
 from apps.analytics.models import PageView, Visitor
 from apps.analytics.utils import client_ip
+from apps.books.models import PurchaseRequest
 from apps.contact.models import ContactMessage
 from apps.projects.models import Project
 from apps.siteconfig.models import SiteSettings
@@ -43,6 +46,7 @@ def _nav(request):
     return {
         'unread_count': ContactMessage.objects.filter(is_read=False).count(),
         'resources': RESOURCES,
+        'pending_orders': PurchaseRequest.objects.filter(status='pending').count(),
     }
 
 
@@ -517,3 +521,47 @@ def book_downloads_export(request):
         w.writerow([_csv_safe(x) for x in (timezone.localtime(d.created_at).strftime('%Y-%m-%d %H:%M'), d.book.title, d.volume_no,
                                            d.ip, d.country, d.device, d.browser, d.os, d.referrer)])
     return resp
+
+
+# ---------------------------------------------------------------- paid book downloads
+@staff_required
+def book_orders(request):
+    flt = request.GET.get('f', 'pending')
+    qs = PurchaseRequest.objects.select_related('book')
+    if flt in ('pending', 'approved', 'rejected'):
+        qs = qs.filter(status=flt)
+    page = Paginator(qs, 25).get_page(request.GET.get('page'))
+    for o in page:
+        link = absolute(o.get_absolute_url())
+        digits = ''.join(c for c in o.phone if c.isdigit())
+        if digits.startswith('0'):
+            digits = '92' + digits[1:]
+        text = f'Assalam o Alaikum {o.name}, your payment for "{o.book.title}" is approved. Download: {link}'
+        o.whatsapp_link = f'https://wa.me/{digits}?text={quote(text)}'
+    return render_dash(request, 'dashboard/book_orders.html', {'active': 'orders', 'page': page, 'flt': flt})
+
+
+@staff_required
+@require_POST
+def book_order_action(request, pk, action):
+    order = get_object_or_404(PurchaseRequest, pk=pk)
+    if action == 'approve':
+        order.status, order.approved_at, order.downloads_used = 'approved', timezone.now(), 0
+        order.save(update_fields=['status', 'approved_at', 'downloads_used'])
+        if order.email:
+            send_mail(f'Your download is ready: {order.book.title}',
+                      f'Your payment is approved. Download here: {absolute(order.get_absolute_url())}',
+                      None, [order.email], fail_silently=True)
+        messages.success(request, f'Approved. Send {order.name} the link with the WhatsApp button.')
+        return redirect(reverse('dashboard:book_orders') + '?f=approved')
+    if action == 'reject':
+        order.status, order.approved_at = 'rejected', None
+        order.save(update_fields=['status', 'approved_at'])
+        messages.success(request, 'Request rejected.')
+    elif action == 'delete':
+        order.receipt.delete(save=False)
+        order.delete()
+        messages.success(request, 'Request deleted.')
+    else:
+        raise Http404
+    return redirect('dashboard:book_orders')

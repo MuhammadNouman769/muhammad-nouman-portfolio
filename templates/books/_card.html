@@ -8,7 +8,7 @@
     <div class="bk-actions">
       <a class="btn btn-solid btn-sm" href="{{ book.get_absolute_url }}">Details</a>
       {% if book.is_multi_volume %}<a class="btn btn-ghost btn-sm" href="{{ book.get_absolute_url }}#volumes">{{ book.volume_count }} volumes</a>
-      {% elif book.can_read %}<a class="btn btn-ghost btn-sm" href="{% url 'books:download' book.slug %}">Download</a>
+      {% elif book.can_read %}{% if book.download_price %}<a class="btn btn-ghost btn-sm" href="{% url 'books:buy' book.slug %}" rel="nofollow">PDF · Rs {{ book.download_price }}</a>{% else %}<a class="btn btn-ghost btn-sm" href="{% url 'books:download' book.slug %}">Download</a>{% endif %}
       {% elif book.is_coming_soon %}<span class="btn btn-ghost btn-sm bk-off" aria-disabled="true">Coming soon</span>
       {% else %}<span class="btn btn-ghost btn-sm bk-off" aria-disabled="true">No PDF</span>{% endif %}
     </div>

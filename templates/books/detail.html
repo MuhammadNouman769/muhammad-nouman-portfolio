@@ -28,7 +28,8 @@
         <a class="btn btn-solid" href="#volumes">{{ book.volume_count }} volumes: read or download</a>
         {% elif book.has_pdf %}
         <a class="btn btn-solid" href="{{ book.get_read_url }}" rel="nofollow">Read online</a>
-        <a class="btn btn-ghost" href="{{ book.get_download_url }}" rel="nofollow" download>Download PDF{% if book.pdf_size %} ({{ book.pdf_size }}){% endif %}</a>
+        {% if book.download_price %}<a class="btn btn-ghost" href="{% url 'books:buy' book.slug %}" rel="nofollow">Download PDF · Rs {{ book.download_price }}</a>
+        {% else %}<a class="btn btn-ghost" href="{{ book.get_download_url }}" rel="nofollow" download>Download PDF{% if book.pdf_size %} ({{ book.pdf_size }}){% endif %}</a>{% endif %}
         {% else %}<span class="bk-soon">PDF coming soon</span>{% endif %}
         <button class="btn btn-ghost" type="button" data-copylink>Copy link</button>
       </div>
@@ -51,7 +52,8 @@
             <div class="bk-vol-info"><b>{{ v.title }}</b><small>{% if v.pages %}{{ v.pages }} pages · {% endif %}PDF{% if v.size %} · {{ v.size }}{% endif %}</small></div>
             <div class="bk-vol-actions">
               <a class="btn btn-ghost btn-sm" href="{{ v.get_read_url }}" rel="nofollow" aria-label="Read {{ v.title }} online">Read online</a>
-              <a class="btn btn-solid btn-sm" href="{{ v.get_download_url }}" rel="nofollow" download aria-label="Download {{ v.title }}">Download</a>
+              {% if book.download_price %}<a class="btn btn-solid btn-sm" href="{% url 'books:buy' book.slug %}" rel="nofollow">Download · Rs {{ book.download_price }}</a>
+              {% else %}<a class="btn btn-solid btn-sm" href="{{ v.get_download_url }}" rel="nofollow" download aria-label="Download {{ v.title }}">Download</a>{% endif %}
             </div>
           </li>
           {% endfor %}

@@ -12,3 +12,4 @@ db.sqlite3-journal
 .vscode/
 .demo_seed.json
 media/
+private_media/

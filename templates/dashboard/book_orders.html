@@ -1,0 +1,24 @@
+{% extends 'dashboard/base.html' %}
+{% load pagination %}
+{% block title %}Book orders{% endblock %}
+{% block heading %}<h1>Book orders</h1><p class="muted">Check the money reached your account before approving.</p>{% endblock %}
+{% block content %}
+<div class="filter-bar card"><div class="seg"><a href="?f=pending" class="{% if flt == 'pending' %}on{% endif %}">Waiting</a><a href="?f=approved" class="{% if flt == 'approved' %}on{% endif %}">Approved</a><a href="?f=rejected" class="{% if flt == 'rejected' %}on{% endif %}">Rejected</a><a href="?f=all" class="{% if flt == 'all' %}on{% endif %}">All</a></div></div>
+{% for o in page %}
+<div class="card" style="display:flex;flex-wrap:wrap;gap:18px;margin-bottom:14px">
+  <a href="{{ o.receipt.url }}" target="_blank" rel="noopener"><img src="{{ o.receipt.url }}" alt="Receipt from {{ o.name }}" style="width:120px;height:150px;object-fit:cover;border-radius:8px"></a>
+  <div style="flex:1;min-width:220px">
+    <p><b>{{ o.name }}</b> · Rs {{ o.amount }} · <span class="pill {% if o.status == 'approved' %}ok{% else %}warn{% endif %}">{{ o.get_status_display }}</span></p>
+    <p>{{ o.book.title }}</p>
+    <p class="muted">{{ o.phone }}{% if o.email %} · {{ o.email }}{% endif %}{% if o.transaction_id %} · TID {{ o.transaction_id }}{% endif %} · {{ o.created_at|date:"j M Y, H:i" }}{% if o.status == 'approved' %} · {{ o.downloads_used }}/{{ o.download_limit }} downloads used{% endif %}</p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
+      <form method="post" action="{% url 'dashboard:book_order_action' o.pk 'approve' %}">{% csrf_token %}<button class="btn" type="submit">{% if o.status == 'approved' %}Renew{% else %}Approve{% endif %}</button></form>
+      {% if o.status == 'approved' %}<a class="btn" href="{{ o.whatsapp_link }}" target="_blank" rel="noopener">Send link on WhatsApp</a>{% endif %}
+      {% if o.status != 'rejected' %}<form method="post" action="{% url 'dashboard:book_order_action' o.pk 'reject' %}">{% csrf_token %}<button class="btn" type="submit">Reject</button></form>{% endif %}
+      <form method="post" action="{% url 'dashboard:book_order_action' o.pk 'delete' %}">{% csrf_token %}<button class="btn" type="submit">Delete</button></form>
+    </div>
+  </div>
+</div>
+{% empty %}<div class="card"><p class="empty">No requests here.</p></div>{% endfor %}
+{% paginate page "Pages" %}
+{% endblock %}

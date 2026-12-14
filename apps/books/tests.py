@@ -17,10 +17,11 @@ TMP = tempfile.mkdtemp()
 
 def make(title='Alpha Book', **kw):
     kw.setdefault('summary', 'A small summary.')
+    kw.setdefault('download_price', 0)          # free unless a test is about paying
     return Book.objects.create(title=title, **kw)
 
 
-@override_settings(MEDIA_ROOT=TMP)
+@override_settings(MEDIA_ROOT=TMP, PRIVATE_MEDIA_ROOT=TMP + '/private')
 class BookModelTests(TestCase):
     @classmethod
     def tearDownClass(cls):
@@ -43,7 +44,7 @@ class BookModelTests(TestCase):
         self.assertEqual(list(Book.objects.all()), [feat, new, old])
 
 
-@override_settings(MEDIA_ROOT=TMP)
+@override_settings(MEDIA_ROOT=TMP, PRIVATE_MEDIA_ROOT=TMP + '/private')
 class BookDashboardTests(TestCase):
     def setUp(self):
         self.staff = User.objects.create_user('boss', 'b@example.com', 'pw12345!x', is_staff=True)
@@ -53,7 +54,7 @@ class BookDashboardTests(TestCase):
     def payload(self, **over):
         d = {'title': 'My Django Book', 'slug': '', 'subtitle': '', 'summary': 'Short text.', 'description': '## Hi\n\nBody.',
              'author': 'Muhammad Nouman', 'purpose': 'To teach.', 'audience': 'Beginners\nBackend devs', 'learn': 'ORM\nDRF', 'language': 'rur',
-             'pages': '120', 'written_on': '2026-03-05', 'cover_accent': '#3452e8', 'meta_description': '',
+             'pages': '120', 'download_price': '200', 'written_on': '2026-03-05', 'cover_accent': '#3452e8', 'meta_description': '',
              'published': 'on', 'first_volume_title': '',
              'volumes-TOTAL_FORMS': '0', 'volumes-INITIAL_FORMS': '0', 'volumes-MIN_NUM_FORMS': '0', 'volumes-MAX_NUM_FORMS': '1000'}
         d.update(over)
@@ -105,7 +106,7 @@ class BookDashboardTests(TestCase):
         self.assertEqual(self.client.get(self.new).status_code, 302)
 
 
-@override_settings(MEDIA_ROOT=TMP)
+@override_settings(MEDIA_ROOT=TMP, PRIVATE_MEDIA_ROOT=TMP + '/private')
 class BookPublicTests(TestCase):
     def setUp(self):
         self.pdf = SimpleUploadedFile('x.pdf', PDF, content_type='application/pdf')
@@ -187,7 +188,7 @@ class BookPublicTests(TestCase):
         self.assertIn('Disallow: /books/*/download/', self.client.get('/robots.txt').content.decode())
 
 
-@override_settings(MEDIA_ROOT=TMP)
+@override_settings(MEDIA_ROOT=TMP, PRIVATE_MEDIA_ROOT=TMP + '/private')
 class SeedBooksTests(TestCase):
     def test_seed_is_idempotent_and_removable(self):
         from django.core.management import call_command
@@ -201,6 +202,7 @@ class SeedBooksTests(TestCase):
         r = self.client.get(reverse('books:index'))
         self.assertEqual(len(r.context['books']), PER_PAGE)      # 13 books: the rest is on page 2
         self.assertEqual(len(self.client.get(reverse('books:index') + '?page=2').context['books']), 13 - PER_PAGE)
+        Book.objects.update(download_price=0)
         dl = self.client.get(first.get_download_url())
         self.assertTrue(b''.join(dl.streaming_content).startswith(b'%PDF-'))
         call_command('seed_books', '--remove', verbosity=0)
@@ -210,7 +212,7 @@ class SeedBooksTests(TestCase):
 BROWSER = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36'
 
 
-@override_settings(MEDIA_ROOT=TMP)
+@override_settings(MEDIA_ROOT=TMP, PRIVATE_MEDIA_ROOT=TMP + '/private')
 class DownloadLogTests(TestCase):
     def setUp(self):
         self.book = make('Logged', pdf_file=SimpleUploadedFile('x.pdf', PDF, content_type='application/pdf'))
@@ -240,7 +242,7 @@ class DownloadLogTests(TestCase):
         self.assertEqual(BookDownload.objects.count(), 0)
 
 
-@override_settings(MEDIA_ROOT=TMP)
+@override_settings(MEDIA_ROOT=TMP, PRIVATE_MEDIA_ROOT=TMP + '/private')
 class DownloadDashboardTests(TestCase):
     def setUp(self):
         User.objects.create_user('boss', 'b@example.com', 'pw12345!x', is_staff=True)
@@ -289,10 +291,10 @@ class DownloadDashboardTests(TestCase):
         self.assertEqual(self.client.get(reverse('dashboard:book_downloads')).status_code, 302)
 
 
-@override_settings(MEDIA_ROOT=TMP)
+@override_settings(MEDIA_ROOT=TMP, PRIVATE_MEDIA_ROOT=TMP + '/private')
 class ReadOnlineAndAuthorTests(TestCase):
     def setUp(self):
-        self.book = make('Readable', author='Aslam Khan', pdf_file=SimpleUploadedFile('r.pdf', PDF, content_type='application/pdf'))
+        self.book = make('Readable', author='Aslam Khan', pdf_file=real_pdf())
 
     def test_detail_has_read_online_and_author(self):
         r = self.client.get(self.book.get_absolute_url())
@@ -306,35 +308,28 @@ class ReadOnlineAndAuthorTests(TestCase):
         self.assertContains(self.client.get(other.get_absolute_url()), 'Muhammad Nouman')
         self.assertContains(self.client.get(reverse('books:index')), 'Aslam Khan')
 
-    def test_reader_page_embeds_inline_pdf_without_counting(self):
+    def test_reader_page_shows_images_not_the_pdf(self):
         r = self.client.get(self.book.get_read_url(), HTTP_USER_AGENT=BROWSER)
         self.assertEqual(r.status_code, 200)
-        self.assertContains(r, f'<iframe class="bk-reader" src="{self.book.files[0].get_file_url()}')
-        self.assertContains(r, 'noindex')
-        self.assertContains(r, 'Download PDF')
+        self.assertNotContains(r, '<iframe')
+        self.assertContains(r, f'/books/{self.book.slug}/volume/1/page/1/?k=')
         self.assertEqual(BookDownload.objects.count(), 0)
 
-    def test_inline_file_can_be_framed_by_our_own_site_only(self):
-        r = self.client.get(self.book.get_file_url(), HTTP_USER_AGENT=BROWSER)
-        self.assertEqual(r.status_code, 200)
-        self.assertTrue(r['Content-Disposition'].startswith('inline'))
-        self.assertEqual(r['X-Frame-Options'], 'SAMEORIGIN')
-        self.assertEqual(b''.join(r.streaming_content), PDF)
-        self.assertEqual(BookDownload.objects.count(), 0)
+    def test_old_public_pdf_addresses_are_gone(self):
+        self.assertEqual(self.client.get(f'/books/{self.book.slug}/file/').status_code, 404)
+        self.assertEqual(self.client.get('/media/' + self.book.pdf_file.name).status_code, 404)
 
     def test_no_pdf_and_drafts(self):
         nopdf = make('Nopdf')
         self.assertEqual(self.client.get(nopdf.get_read_url()).status_code, 404)
-        self.assertEqual(self.client.get(nopdf.get_file_url()).status_code, 404)
         self.assertNotContains(self.client.get(nopdf.get_absolute_url()), 'Read online')
         draft = make('Drafty', published=False, pdf_file=SimpleUploadedFile('d.pdf', PDF))
         self.assertEqual(self.client.get(draft.get_read_url()).status_code, 404)
-        self.assertEqual(self.client.get(draft.get_file_url()).status_code, 404)
 
     def test_robots_blocks_reader_urls(self):
         robots = self.client.get('/robots.txt').content.decode()
         self.assertIn('Disallow: /books/*/read/', robots)
-        self.assertIn('Disallow: /books/*/file/', robots)
+        self.assertIn('Disallow: /books/order/', robots)
 
     def test_old_blue_default_moves_to_green(self):
         from importlib import import_module
@@ -352,15 +347,15 @@ def vol_pdf(name='v.pdf'):
     return SimpleUploadedFile(name, PDF, content_type='application/pdf')
 
 
-@override_settings(MEDIA_ROOT=TMP)
+@override_settings(MEDIA_ROOT=TMP, PRIVATE_MEDIA_ROOT=TMP + '/private')
 class MultiVolumeTests(TestCase):
     """A book can have Volume 1 (its own PDF) plus BookVolume rows for Volume 2, 3 ..."""
 
     def setUp(self):
         self.single = make('Single One', pdf_file=vol_pdf('one.pdf'))
-        self.multi = make('Many Parts', pdf_file=vol_pdf('m1.pdf'), first_volume_title='Volume 1: Basics')
-        BookVolume.objects.create(book=self.multi, title='Volume 2: Advanced', pdf_file=vol_pdf('m2.pdf'), pages=40, order=1)
-        BookVolume.objects.create(book=self.multi, title='', pdf_file=vol_pdf('m3.pdf'), order=2)
+        self.multi = make('Many Parts', pdf_file=real_pdf(), first_volume_title='Volume 1: Basics')
+        BookVolume.objects.create(book=self.multi, title='Volume 2: Advanced', pdf_file=real_pdf(), pages=40, order=1)
+        BookVolume.objects.create(book=self.multi, title='', pdf_file=real_pdf(), order=2)
         self.nopdf = make('No Files')
 
     def test_file_counts_and_titles(self):
@@ -412,11 +407,7 @@ class MultiVolumeTests(TestCase):
             self.assertTrue(b''.join(dl.streaming_content).startswith(b'%PDF-'))
             rd = self.client.get(f.get_read_url())
             self.assertEqual(rd.status_code, 200)
-            self.assertContains(rd, f.get_file_url())
-            inline = self.client.get(f.get_file_url())
-            self.assertEqual(inline.status_code, 200)
-            self.assertEqual(inline['X-Frame-Options'], 'SAMEORIGIN')
-            self.assertIn('inline', inline['Content-Disposition'])
+            self.assertContains(rd, f'/volume/{f.number}/page/')
 
     def test_single_book_keeps_old_urls_and_filename(self):
         dl = self.client.get(self.single.get_download_url())
@@ -425,7 +416,7 @@ class MultiVolumeTests(TestCase):
         self.assertEqual(self.client.get(self.single.get_read_url()).status_code, 200)
 
     def test_out_of_range_volume_is_404(self):
-        for name in ('volume_download', 'volume_read', 'volume_file'):
+        for name in ('volume_download', 'volume_read'):
             self.assertEqual(self.client.get(reverse(f'books:{name}', args=[self.multi.slug, 4])).status_code, 404)
             self.assertEqual(self.client.get(reverse(f'books:{name}', args=[self.single.slug, 2])).status_code, 404)
 
@@ -458,7 +449,7 @@ class MultiVolumeTests(TestCase):
         self.assertEqual(self.client.get(self.multi.get_absolute_url()).status_code, 200)   # page still renders
 
 
-@override_settings(MEDIA_ROOT=TMP)
+@override_settings(MEDIA_ROOT=TMP, PRIVATE_MEDIA_ROOT=TMP + '/private')
 class VolumeDashboardTests(TestCase):
     def setUp(self):
         User.objects.create_user('boss', 'b@example.com', 'pw12345!x', is_staff=True)
@@ -467,7 +458,7 @@ class VolumeDashboardTests(TestCase):
 
     def payload(self, **over):
         d = {'title': 'Big Book', 'slug': '', 'subtitle': '', 'author': '', 'summary': 'Short.', 'description': '', 'purpose': '',
-             'audience': '', 'learn': '', 'language': 'en', 'pages': '', 'written_on': '2026-03-05', 'cover_accent': '#1f7a5a',
+             'audience': '', 'learn': '', 'language': 'en', 'pages': '', 'download_price': '200', 'written_on': '2026-03-05', 'cover_accent': '#1f7a5a',
              'meta_description': '', 'published': 'on', 'first_volume_title': '',
              'volumes-TOTAL_FORMS': '0', 'volumes-INITIAL_FORMS': '0', 'volumes-MIN_NUM_FORMS': '0', 'volumes-MAX_NUM_FORMS': '1000'}
         d.update(over)
@@ -526,7 +517,7 @@ class VolumeDashboardTests(TestCase):
         self.assertEqual(self.client.get(reverse('dashboard:book_download_detail', args=[book.pk])).status_code, 200)
 
 
-@override_settings(MEDIA_ROOT=TMP)
+@override_settings(MEDIA_ROOT=TMP, PRIVATE_MEDIA_ROOT=TMP + '/private')
 class SeedVolumesTests(TestCase):
     def test_dummy_multi_volume_books(self):
         from django.core.management import call_command
@@ -536,7 +527,100 @@ class SeedVolumesTests(TestCase):
         drf = Book.objects.get(slug='dummy-drf-zero-to-hero')
         self.assertEqual((py.volume_count, drf.volume_count), (3, 2))
         self.assertEqual(Book.objects.get(slug='dummy-git-for-teams').volume_count, 1)
+        Book.objects.update(download_price=0)
         for f in py.files:
             self.assertTrue(b''.join(self.client.get(f.get_download_url()).streaming_content).startswith(b'%PDF-'))
         call_command('seed_books', '--remove', verbosity=0)
         self.assertEqual(BookVolume.objects.count(), 0)
+
+
+def real_pdf():
+    import pymupdf
+    doc = pymupdf.open()
+    doc.new_page().insert_text((72, 72), 'Hello')
+    doc.new_page()
+    return SimpleUploadedFile('real.pdf', doc.tobytes(), content_type='application/pdf')
+
+
+def receipt():
+    import io
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.new('RGB', (20, 20), 'white').save(buf, 'PNG')
+    return SimpleUploadedFile('r.png', buf.getvalue(), content_type='image/png')
+
+
+@override_settings(MEDIA_ROOT=TMP, PRIVATE_MEDIA_ROOT=TMP + '/private')
+class PaidDownloadTests(TestCase):
+    def setUp(self):
+        from django.core.cache import cache
+        cache.clear()
+        self.book = make('Paid', download_price=200, pdf_file=real_pdf())
+        User.objects.create_user('boss', 'b@example.com', 'pw12345!x', is_staff=True)
+
+    def order(self):
+        r = self.client.post(reverse('books:buy', args=[self.book.slug]),
+                             {'name': 'Ali', 'phone': '0300 1234567', 'receipt': receipt()})
+        self.assertEqual(r.status_code, 302)
+        return self.book.purchases.get()
+
+    def act(self, order, action):
+        self.client.login(username='boss', password='pw12345!x')
+        self.client.post(reverse('dashboard:book_order_action', args=[order.pk, action]))
+        self.client.logout()
+
+    def test_no_download_without_approval(self):
+        url = self.book.get_download_url()
+        self.assertRedirects(self.client.get(url), reverse('books:buy', args=[self.book.slug]))
+        self.assertRedirects(self.client.get(url + '?order=wrong'), reverse('books:buy', args=[self.book.slug]))
+        order = self.order()
+        self.assertRedirects(self.client.get(url + f'?order={order.token}'), order.get_absolute_url())
+        self.act(order, 'reject')
+        self.assertRedirects(self.client.get(url + f'?order={order.token}'), order.get_absolute_url())
+
+    def test_approved_buyer_downloads_until_limit_or_expiry(self):
+        from datetime import timedelta
+        order = self.order()
+        self.act(order, 'approve')
+        url = self.book.files[0].get_download_url() + f'?order={order.token}'
+        self.assertContains(self.client.get(order.get_absolute_url()), url)
+        for _ in range(order.DOWNLOADS_PER_FILE):
+            self.assertEqual(self.client.get(url).status_code, 200)
+        self.assertEqual(self.client.get(url).status_code, 302)
+        order.refresh_from_db()
+        order.downloads_used, order.approved_at = 0, order.approved_at - timedelta(days=8)
+        order.save()
+        self.assertEqual(self.client.get(url).status_code, 302)
+
+    def test_token_of_another_book_does_not_work(self):
+        order = self.order()
+        self.act(order, 'approve')
+        other = make('Other', download_price=200, pdf_file=real_pdf())
+        self.assertEqual(self.client.get(other.get_download_url() + f'?order={order.token}').status_code, 302)
+
+    def test_page_images_need_the_reader_key(self):
+        r = self.client.get(self.book.get_read_url())
+        self.assertEqual(r.context['total_pages'], 2)
+        base = reverse('books:page', args=[self.book.slug, 1, 1])
+        self.assertEqual(self.client.get(base).status_code, 403)
+        img = self.client.get(base, {'k': r.context['key']})
+        self.assertEqual(img['Content-Type'], 'image/jpeg')
+        self.assertTrue(img.content.startswith(b'\xff\xd8'))
+
+    def test_receipts_are_staff_only(self):
+        url = self.order().receipt.url
+        self.assertEqual(self.client.get(url).status_code, 302)
+        self.client.login(username='boss', password='pw12345!x')
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.assertContains(self.client.get(reverse('dashboard:book_orders')), 'Ali')
+        self.assertEqual(self.client.get('/books/private/../core/settings.py').status_code, 404)
+
+    def test_download_click_shows_account_details_from_settings(self):
+        from apps.siteconfig.models import SiteSettings
+        s = SiteSettings.load()
+        s.payment_title, s.payment_number, s.payment_method = 'Test Holder', 'TEST-0000', 'TestPay'
+        s.payment_details, s.payment_qr = 'Pay then upload.', receipt()
+        s.save()
+        r = self.client.get(self.book.get_download_url(), follow=True)
+        for text in ('Test Holder', 'TEST-0000', 'TestPay', 'Pay then upload.', s.payment_qr.url):
+            self.assertContains(r, text)

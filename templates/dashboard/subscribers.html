@@ -1,4 +1,5 @@
 {% extends 'dashboard/base.html' %}
+{% load pagination %}
 {% load dash_extras %}
 {% block title %}Subscribers{% endblock %}
 {% block heading %}<h1>Subscribers</h1><p class="muted">People who joined through the chat robot. A new article or case study is emailed to them automatically.</p>{% endblock %}
@@ -19,7 +20,7 @@
       </li>
       {% empty %}<li class="empty">No subscribers yet. The chat robot on your site collects them.</li>{% endfor %}
     </ul></div>
-    {% if page.paginator.num_pages > 1 %}<nav class="pager">{% if page.has_previous %}<a class="btn" href="?q={{ q }}&page={{ page.previous_page_number }}">Previous</a>{% endif %}<span class="muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a class="btn" href="?q={{ q }}&page={{ page.next_page_number }}">Next</a>{% endif %}</nav>{% endif %}
+    {% paginate page "Pages" %}
   </div>
   <div style="display:grid;gap:20px">
     <form class="card" method="post" style="display:grid;gap:14px">{% csrf_token %}

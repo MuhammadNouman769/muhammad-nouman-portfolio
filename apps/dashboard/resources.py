@@ -92,7 +92,7 @@ RESOURCES = {r.key: r for r in [
         fieldsets=[
             ('Book', 'Title and the small description shown on the card.', ['title', 'slug', 'subtitle', 'author', 'summary']),
             ('Details page', 'Shown when a visitor opens the book. Purpose and audience are listed as sections.', ['description', 'purpose', 'audience', 'learn']),
-            ('Facts', '', ['language', 'pages', 'written_on']),
+            ('Facts', '', ['language', 'pages', 'written_on', 'download_price']),
             ('Files', 'The PDF is what visitors download. If the book has several volumes, upload Volume 1 here and add the rest under "More volumes" below. Without a cover image one is generated.', ['pdf_file', 'first_volume_title', 'cover_image', 'cover_accent']),
             ('Search', '', ['meta_description']),
             ('Visibility', '', ['published', 'featured']),
@@ -157,6 +157,7 @@ SINGLETONS = {
             ('Identity', '', ['owner_name', 'brand_short', 'role_title', 'company_name', 'company_role']),
             ('Home page hero', 'The first thing a visitor reads.', ['hero_heading', 'hero_text', 'available', 'availability_text', 'open_remote', 'open_onsite', 'open_contract', 'timezone_note', 'lamp_default_on']),
             ('Contact', 'Shown on the Contact page and in the footer.', ['email', 'phone', 'whatsapp', 'location']),
+            ('Book payments', 'Shown when a visitor clicks Download on a book.', ['payment_method', 'payment_title', 'payment_number', 'payment_qr', 'payment_details']),
             ('Social', '', ['github', 'linkedin', 'x_twitter']),
             ('Search and sharing', 'Controls the Google snippet and link previews.', ['meta_title', 'meta_description', 'keywords', 'google_site_verification', 'bing_site_verification']),
             ('Files', '', ['portrait', 'og_image', 'resume']),

@@ -1,4 +1,5 @@
 {% extends 'dashboard/base.html' %}
+{% load pagination %}
 {% load dash_extras %}
 {% block title %}Visitors{% endblock %}
 {% block heading %}<h1>Visitors</h1><p class="muted">Every browser that opened the site. Click a row to see its journey.</p>{% endblock %}
@@ -26,9 +27,5 @@
     {% empty %}<tr><td colspan="7" class="empty">No visitors match these filters.</td></tr>{% endfor %}</tbody>
   </table></div>
 </div>
-{% if page.paginator.num_pages > 1 %}<nav class="pager" aria-label="Pages">
-  {% if page.has_previous %}<a class="btn" href="?{{ qs }}&page={{ page.previous_page_number }}">Previous</a>{% endif %}
-  <span class="muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
-  {% if page.has_next %}<a class="btn" href="?{{ qs }}&page={{ page.next_page_number }}">Next</a>{% endif %}
-</nav>{% endif %}
+{% paginate page "Pages" %}
 {% endblock %}

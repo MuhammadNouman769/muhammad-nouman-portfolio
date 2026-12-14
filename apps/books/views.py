@@ -1,16 +1,43 @@
+from django.contrib.auth.decorators import user_passes_test
+from django.core import signing
+from django.core.cache import cache
+from django.core.exceptions import SuspiciousFileOperation
+from django.core.mail import send_mail
 from django.core.paginator import Paginator
 from django.db.models import F, Q
-from django.http import FileResponse, Http404
-from django.shortcuts import get_object_or_404, render
+from django.http import FileResponse, Http404, HttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.clickjacking import xframe_options_sameorigin
+from django.views.decorators.cache import never_cache
 
 from django.conf import settings
 
 from apps.analytics.utils import anonymize_ip, client_ip, country_and_city, parse_ua, referrer_domain
 
-from .models import Book, BookDownload
+from apps.siteconfig.models import SiteSettings
+
+from . import pages
+from .forms import PurchaseForm
+from .models import Book, BookDownload, PurchaseRequest
+from .storage import private_storage
 
 PER_PAGE = 10
+PAGE_KEY_AGE = 3 * 60 * 60   # seconds a reader's page links keep working
+PAGES_PER_MINUTE = 120       # per visitor, slows down bulk copying
+ORDERS_PER_HOUR = 5
+
+
+def _over_limit(request, kind, limit, window):
+    key = f'{kind}:{client_ip(request) or "unknown"}'
+    cache.add(key, 0, window)
+    try:
+        return cache.incr(key) > limit
+    except ValueError:
+        return False
+
+
+def _signer():
+    return signing.TimestampSigner(salt='books.page')
 
 
 
@@ -64,11 +91,22 @@ def _open_pdf(vol):
         raise Http404('The PDF file is missing.')
 
 
+@never_cache
 def download(request, slug, n=1):
-    """Download volume n (1 for a single-PDF book). Counted once per human download."""
+    """Download volume n. Only for staff, free books, or a buyer whose receipt was approved."""
     book = get_object_or_404(_visible(request), slug=slug)
     vol = _volume_or_404(book, n)
+    order = None
+    if not request.user.is_staff and book.download_price:
+        token = request.GET.get('order', '')[:43]
+        order = PurchaseRequest.objects.filter(book=book, token=token).first() if token else None
+        if order is None:
+            return redirect('books:buy', book.slug)
+        if not order.can_download:
+            return redirect(order)
     handle = _open_pdf(vol)
+    if order:
+        PurchaseRequest.objects.filter(pk=order.pk).update(downloads_used=F('downloads_used') + 1)
     if not request.user.is_staff:
         _log_download(request, book, n)
     resp = FileResponse(handle, as_attachment=True, filename=vol.filename, content_type='application/pdf')
@@ -77,23 +115,90 @@ def download(request, slug, n=1):
 
 
 def read(request, slug, n=1):
-    """Reader page: the PDF opens inside the site, nothing is downloaded or counted."""
+    """Reader page: pages are shown as watermarked images, the PDF is never sent."""
     book = get_object_or_404(_visible(request), slug=slug)
     vol = _volume_or_404(book, n)
     files = book.files
+    _open_pdf(vol).close()
+    total = pages.page_count(vol.file.path)
+    key = _signer().sign(f'{book.pk}.{n}')
     return render(request, 'books/read.html', {
         'book': book, 'vol': vol, 'files': files, 'is_preview': not book.published,
+        'page_numbers': range(1, total + 1), 'total_pages': total, 'key': key,
         'prev_vol': files[n - 2] if n > 1 else None, 'next_vol': files[n] if n < len(files) else None,
     })
 
 
-@xframe_options_sameorigin
-def file(request, slug, n=1):
-    """The PDF shown inline (used by the reader page's frame and 'open in new tab')."""
+def page_image(request, slug, n, page):
     book = get_object_or_404(_visible(request), slug=slug)
+    try:
+        ok = _signer().unsign(request.GET.get('k', ''), max_age=PAGE_KEY_AGE) == f'{book.pk}.{n}'
+    except signing.BadSignature:
+        ok = False
+    if not ok:
+        return HttpResponse('Open this book from its reading page.', status=403)
+    if not request.user.is_staff and _over_limit(request, 'book-page', PAGES_PER_MINUTE, 60):
+        return HttpResponse('Too many pages at once. Wait a minute.', status=429)
     vol = _volume_or_404(book, n)
-    resp = FileResponse(_open_pdf(vol), as_attachment=False, filename=vol.filename, content_type='application/pdf')
+    _open_pdf(vol).close()
+    if not 1 <= page <= pages.page_count(vol.file.path):
+        raise Http404('No such page.')
+    resp = HttpResponse(pages.render(vol.file.path, page), content_type='image/jpeg')
+    resp['Cache-Control'] = 'private, max-age=3600'
+    resp['X-Robots-Tag'] = 'noindex, noimageindex'
+    resp['Cross-Origin-Resource-Policy'] = 'same-origin'
+    return resp
+
+
+def buy(request, slug):
+    """Payment instructions plus the receipt upload form."""
+    book = get_object_or_404(_visible(request), slug=slug)
+    if not book.has_pdf:
+        raise Http404('This book has no PDF.')
+    if not book.download_price:
+        return redirect(book)
+    form = PurchaseForm(request.POST or None, request.FILES or None)
+    if request.method == 'POST' and form.is_valid():
+        if _over_limit(request, 'book-order', ORDERS_PER_HOUR, 3600):
+            form.add_error(None, 'Too many requests. Please try again after an hour.')
+        else:
+            order = form.save(commit=False)
+            order.book, order.amount = book, book.download_price
+            order.save()
+            _notify_owner(order)
+            return redirect(order)
+    return render(request, 'books/buy.html', {'book': book, 'form': form})
+
+
+@never_cache
+def order_status(request, token):
+    """The buyer's private page: waiting, approved (with download buttons) or rejected."""
+    order = get_object_or_404(PurchaseRequest.objects.select_related('book'), token=token)
+    resp = render(request, 'books/order.html', {'order': order, 'book': order.book})
     resp['X-Robots-Tag'] = 'noindex'
+    resp['Referrer-Policy'] = 'no-referrer'
+    return resp
+
+
+def _notify_owner(order):
+    email = SiteSettings.load().email
+    if email:
+        send_mail(f'New payment receipt: {order.book.title}',
+                  f'{order.name} ({order.phone}) sent a receipt for Rs {order.amount}. Check it in the dashboard under Book orders.',
+                  None, [email], fail_silently=True)
+
+
+@user_passes_test(lambda u: u.is_active and u.is_staff)
+@xframe_options_sameorigin
+def staff_file(request, name):
+    """PDFs and receipts for the dashboard only."""
+    storage = private_storage()
+    try:
+        handle = storage.open(name, 'rb')
+    except (OSError, ValueError, SuspiciousFileOperation):
+        raise Http404('File not found.')
+    resp = FileResponse(handle, filename=name.rsplit('/', 1)[-1])
+    resp['Cache-Control'] = 'private, no-store'
     return resp
 
 

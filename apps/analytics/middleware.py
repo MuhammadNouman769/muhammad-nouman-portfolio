@@ -16,7 +16,7 @@ log = logging.getLogger(__name__)
 COOKIE = 'nv_id'
 VISIT_GAP = timedelta(minutes=30)
 SKIP_PREFIXES = ('/static/', '/media/', '/favicon', '/robots.txt', '/sitemap', '/apple-touch', '/site.webmanifest',
-                 '/health', '/.well-known/')
+                 '/health', '/.well-known/', '/books/order/', '/books/private/')
 
 
 class VisitorTrackingMiddleware:

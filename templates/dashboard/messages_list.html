@@ -1,4 +1,5 @@
 {% extends 'dashboard/base.html' %}
+{% load pagination %}
 {% load dash_extras %}
 {% block title %}Messages{% endblock %}
 {% block heading %}<h1>Messages</h1><p class="muted">Everything sent through the contact form.</p>{% endblock %}
@@ -18,5 +19,5 @@
   </li>
   {% empty %}<li class="empty">No messages {% if flt != 'all' or q %}match this filter{% else %}yet{% endif %}.</li>{% endfor %}
 </ul></div>
-{% if page.paginator.num_pages > 1 %}<nav class="pager">{% if page.has_previous %}<a class="btn" href="?f={{ flt }}&q={{ q }}&page={{ page.previous_page_number }}">Previous</a>{% endif %}<span class="muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a class="btn" href="?f={{ flt }}&q={{ q }}&page={{ page.next_page_number }}">Next</a>{% endif %}</nav>{% endif %}
+{% paginate page "Pages" %}
 {% endblock %}

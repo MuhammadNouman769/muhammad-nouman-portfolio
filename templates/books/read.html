@@ -10,16 +10,36 @@
     <div class="bk-readtitle">
       <a href="{{ book.get_absolute_url }}{% if book.is_multi_volume %}#volumes{% endif %}">&larr; {% if book.is_multi_volume %}All volumes{% else %}Book details{% endif %}</a>
       <h1>{{ book.title }}{% if book.is_multi_volume %}<span class="bk-readvol">{{ vol.title }}</span>{% endif %}</h1>
-      <span>By {{ book.author|default:site.owner_name }}</span>
+      <span>By {{ book.author|default:site.owner_name }} · {{ total_pages }} page{{ total_pages|pluralize }}</span>
     </div>
     <div class="bk-readactions">
       {% if prev_vol %}<a class="btn btn-ghost btn-sm" href="{{ prev_vol.get_read_url }}">&larr; {{ prev_vol.title }}</a>{% endif %}
       {% if next_vol %}<a class="btn btn-ghost btn-sm" href="{{ next_vol.get_read_url }}">{{ next_vol.title }} &rarr;</a>{% endif %}
-      <a class="btn btn-ghost btn-sm" href="{{ vol.get_file_url }}" target="_blank" rel="noopener nofollow">Open in new tab</a>
-      <a class="btn btn-solid btn-sm" href="{{ vol.get_download_url }}" rel="nofollow" download>Download PDF{% if vol.size %} ({{ vol.size }}){% endif %}</a>
+      {% if book.download_price %}<a class="btn btn-solid btn-sm" href="{% url 'books:buy' book.slug %}" rel="nofollow">Download PDF · Rs {{ book.download_price }}</a>
+      {% else %}<a class="btn btn-solid btn-sm" href="{{ vol.get_download_url }}" rel="nofollow" download>Download PDF</a>{% endif %}
     </div>
   </div>
-  <iframe class="bk-reader" src="{{ vol.get_file_url }}#view=FitH" title="{{ book.title }}{% if book.is_multi_volume %} {{ vol.title }}{% endif %} (PDF)" loading="lazy"></iframe>
-  <p class="bk-readnote">PDF not showing on your phone? Use <a href="{{ vol.get_file_url }}" target="_blank" rel="noopener nofollow">Open in new tab</a> or download it.</p>
+  <div class="bk-pages" id="bk-pages">
+    {% for p in page_numbers %}
+    <figure class="bk-page"><img src="{% url 'books:page' book.slug vol.number p %}?k={{ key|urlencode }}" alt="Page {{ p }}" loading="lazy" draggable="false"><figcaption>{{ p }} / {{ total_pages }}</figcaption></figure>
+    {% empty %}<p class="empty">This book cannot be shown online right now.</p>{% endfor %}
+  </div>
 </section>
+{% endblock %}
+{% block extra_js %}
+<script>
+  (function () {
+    var box = document.getElementById('bk-pages');
+    ['contextmenu', 'dragstart'].forEach(function (ev) { box.addEventListener(ev, function (e) { e.preventDefault(); }); });
+    document.addEventListener('keydown', function (e) {
+      if ((e.ctrlKey || e.metaKey) && ['s', 'p'].indexOf((e.key || '').toLowerCase()) > -1) e.preventDefault();
+    });
+    box.addEventListener('error', function (e) {
+      var img = e.target;
+      if (img.tagName !== 'IMG' || img.dataset.retried) return;
+      img.dataset.retried = '1';
+      setTimeout(function () { img.src = img.src + '&r=1'; }, 20000);
+    }, true);
+  })();
+</script>
 {% endblock %}

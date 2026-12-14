@@ -29,7 +29,7 @@ h1, h2, h3, h4, .brand-name b, .h-head h2, .ft-cta h2 { font-family: var(--font-
 #glow, .veil, .lamp, .lamp-beam, .scroll-cue { display: none !important; }
 
 /* everything square (dots / spinners keep their shape) */
-body *:not(.pulse):not(.live-dot):not(.bot-dot):not(.dot):not(.bn-orb):not(#glow):not(.sw):not(.sw *):not(.s-spin):not(.bot-msg.typing i):not(.mock-bar i):not(.pc-bar i):not(.bn-bar i):not(.pupil):not(.ring):not(.ring *):not(svg *):not(.h-card-1 i) { border-radius: 0 !important; }
+body *:not(.pulse):not(.live-dot):not(.bot-dot):not(.dot):not(.bn-orb):not(#glow):not(.sw):not(.sw *):not(.pgn):not(.pgn *):not(.s-spin):not(.bot-msg.typing i):not(.mock-bar i):not(.pc-bar i):not(.bn-bar i):not(.pupil):not(.ring):not(.ring *):not(svg *):not(.h-card-1 i) { border-radius: 0 !important; }
 
 /* eyebrow = teal rule + label, like xveralabs */
 .h-eyebrow, .eyebrow { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 14px; font: 700 13px/1 var(--font); letter-spacing: 0; text-transform: none; color: var(--xv-teal-d); }

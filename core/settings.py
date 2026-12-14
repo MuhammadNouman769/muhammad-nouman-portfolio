@@ -171,6 +171,8 @@ STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+# Book PDFs and payment receipts. Never map this folder to a public URL.
+PRIVATE_MEDIA_ROOT = BASE_DIR / 'private_media'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # Fingerprinted static files only once `collectstatic` has produced a manifest.

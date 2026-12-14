@@ -1,4 +1,5 @@
-import os
+import secrets
+from datetime import timedelta
 
 from django.db import models
 from django.urls import reverse
@@ -6,6 +7,8 @@ from django.utils import timezone
 from django.utils.text import slugify
 
 from apps.blog import markdown
+
+from .storage import private_storage
 
 
 def _lines(text):
@@ -45,9 +48,6 @@ class BookFile:
     def get_read_url(self):
         return reverse('books:volume_read', args=[self.book.slug, self.number])
 
-    def get_file_url(self):
-        return reverse('books:volume_file', args=[self.book.slug, self.number])
-
     def get_download_url(self):
         return reverse('books:volume_download', args=[self.book.slug, self.number])
 
@@ -69,8 +69,9 @@ class Book(models.Model):
     written_on = models.DateField(default=timezone.localdate, help_text='The date you wrote or finished the book.')
     cover_image = models.ImageField(upload_to='books/covers/', blank=True, null=True, help_text='Portrait cover (3:4). Without it a cover is generated from the title and accent colour.')
     cover_accent = models.CharField(max_length=7, default='#1f7a5a', help_text='Hex colour for the generated cover, e.g. #1f7a5a.')
-    pdf_file = models.FileField(upload_to='books/pdf/', blank=True, null=True, help_text='The PDF visitors can download (Volume 1 when the book has several volumes). Max 50 MB.')
+    pdf_file = models.FileField(upload_to='books/pdf/', storage=private_storage, blank=True, null=True, help_text='The PDF visitors can download (Volume 1 when the book has several volumes). Max 50 MB.')
     first_volume_title = models.CharField(max_length=80, blank=True, help_text='Only for books with several volumes: name of the first one, e.g. "Volume 1: Basics". Leave empty for "Volume 1".')
+    download_price = models.PositiveIntegerField('Download price (Rs)', default=200, help_text='Buyers pay this once to download. Reading online stays free. 0 = free download.')
     download_count = models.PositiveIntegerField(default=0, editable=False)
     published = models.BooleanField(default=True, help_text='Untick to hide from the public site.')
     featured = models.BooleanField(default=False, help_text='Show first in the books list.')
@@ -102,9 +103,6 @@ class Book(models.Model):
 
     def get_read_url(self):
         return reverse('books:read', args=[self.slug])
-
-    def get_file_url(self):
-        return reverse('books:file', args=[self.slug])
 
     # --- files: Volume 1 = pdf_file, Volume 2+ = BookVolume rows -------------------------------
     @property
@@ -204,7 +202,7 @@ class BookVolume(models.Model):
     """Volume 2, 3, ... of a book. Volume 1 is the book's own PDF."""
     book = models.ForeignKey(Book, on_delete=models.CASCADE, related_name='volumes')
     title = models.CharField(max_length=80, blank=True, help_text='e.g. "Volume 2: Advanced". Leave empty for "Volume N".')
-    pdf_file = models.FileField(upload_to='books/pdf/', help_text='PDF for this volume. Max 50 MB.')
+    pdf_file = models.FileField(upload_to='books/pdf/', storage=private_storage, help_text='PDF for this volume. Max 50 MB.')
     pages = models.PositiveIntegerField(null=True, blank=True)
     order = models.PositiveIntegerField(default=0)
 
@@ -232,3 +230,50 @@ class BookDownload(models.Model):
 
     def __str__(self):
         return f'{self.book} @ {self.created_at:%Y-%m-%d %H:%M}'
+
+
+def _token():
+    return secrets.token_urlsafe(24)
+
+
+class PurchaseRequest(models.Model):
+    """A visitor who paid for a download and sent the receipt. Staff approve or reject it."""
+    PENDING, APPROVED, REJECTED = 'pending', 'approved', 'rejected'
+    STATUSES = [(PENDING, 'Waiting'), (APPROVED, 'Approved'), (REJECTED, 'Rejected')]
+    VALID_DAYS = 7
+    DOWNLOADS_PER_FILE = 5
+
+    book = models.ForeignKey(Book, on_delete=models.CASCADE, related_name='purchases')
+    name = models.CharField(max_length=80)
+    phone = models.CharField('WhatsApp number', max_length=20)
+    email = models.EmailField(blank=True)
+    transaction_id = models.CharField(max_length=60, blank=True)
+    receipt = models.ImageField(upload_to='receipts/%Y/%m/', storage=private_storage)
+    amount = models.PositiveIntegerField()
+    token = models.CharField(max_length=43, unique=True, default=_token, editable=False)
+    status = models.CharField(max_length=8, choices=STATUSES, default=PENDING, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    approved_at = models.DateTimeField(null=True, blank=True)
+    downloads_used = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.name}: {self.book}'
+
+    def get_absolute_url(self):
+        return reverse('books:order', args=[self.token])
+
+    @property
+    def expires_at(self):
+        return self.approved_at + timedelta(days=self.VALID_DAYS) if self.approved_at else None
+
+    @property
+    def download_limit(self):
+        return self.DOWNLOADS_PER_FILE * max(1, self.book.volume_count)
+
+    @property
+    def can_download(self):
+        return (self.status == self.APPROVED and self.expires_at is not None
+                and timezone.now() < self.expires_at and self.downloads_used < self.download_limit)

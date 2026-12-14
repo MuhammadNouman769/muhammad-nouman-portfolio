@@ -563,14 +563,6 @@ main > section.wrap, .wrap > .prose { margin-block: clamp(28px, 4vw, 56px); }
 .project-card-arrow { display: grid; width: 30px; height: 30px; place-items: center; border: 1px solid color-mix(in srgb, var(--ac, var(--accent)) 30%, var(--line)); border-radius: 50%; font-size: 1rem; transition: color .2s, background .2s, transform .2s; }
 .project-card:hover .project-card-arrow { transform: rotate(45deg); background: var(--ac, var(--accent)); color: #fff!important; }
 .project-empty { grid-column: 1 / -1; }
-.project-pagination { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin: 34px 0 12px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: var(--shadow); }
-.pagination-summary { color: var(--muted); font-size: .9rem; font-weight: 600; white-space: nowrap; }
-.pagination-controls, .pagination-pages { display: flex; align-items: center; justify-content: center; gap: 7px; }
-.pagination-arrow, .pagination-page { display: inline-flex; min-width: 42px; min-height: 42px; align-items: center; justify-content: center; gap: 7px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-tint); color: var(--ink); font-weight: 700; text-decoration: none; transition: background .2s, border-color .2s, color .2s, transform .2s; }
-.pagination-arrow:hover, .pagination-page:not(.is-current):hover { transform: translateY(-2px); border-color: var(--accent); color: var(--accent); }
-.pagination-page.is-current { border-color: transparent; background: var(--grad); color: #fff; box-shadow: 0 8px 20px -10px var(--accent); }
-.pagination-arrow.is-disabled { opacity: .42; }
-.pagination-ellipsis { min-width: 22px; color: var(--muted); text-align: center; }
 .pj-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
 .pj-link { border-radius: 20px; box-shadow: 0 12px 32px -24px rgba(0, 0, 0, .55); transition: transform .25s var(--ease), box-shadow .25s, border-color .25s; }
 .pj-link:hover { transform: none; border-color: var(--ac, var(--accent)); box-shadow: 0 24px 48px -30px color-mix(in srgb, var(--ac, var(--accent)) 55%, transparent); }
@@ -613,11 +605,7 @@ main > section.wrap, .wrap > .prose { margin-block: clamp(28px, 4vw, 56px); }
   .project-card-meta > span:not(:last-child)::after { margin-left: 5px; }
   .project-card-meta .project-card-status { margin-left: 0; }
   .project-card-desc { min-height: 0; }
-  .project-card-number { right: 18px; bottom: 17px; font-size: 2rem; }
-  .project-pagination { align-items: stretch; flex-direction: column; padding: 14px; }
-  .pagination-summary { text-align: center; }
-  .pagination-controls { flex-wrap: wrap; }
-  .pagination-arrow { padding-inline: 10px; }}
+  .project-card-number { right: 18px; bottom: 17px; font-size: 2rem; }}
 @media (max-width: 600px) {
   .filters { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .filters .seg { grid-column: 1; }
@@ -792,3 +780,25 @@ input, select, textarea { border-radius: 0 !important; }
 .ticker { border-block: 2px solid var(--ink); }
 .ticker-track span { border-radius: 0 !important; border: 2px solid var(--ink); background: var(--bg); color: var(--ink); text-transform: uppercase; letter-spacing: .06em; font-size: .78rem; font-weight: 700; }
 .shown .ring, .ring { }
+
+/* page-image reader */
+.bk-pages { display: grid; gap: 18px; max-width: 760px; margin-inline: auto; user-select: none; -webkit-user-select: none; }
+.bk-page { margin: 0; }
+.bk-page img { display: block; width: 100%; height: auto; min-height: 300px; background: #fff; border: 1px solid var(--line); border-radius: 6px; -webkit-touch-callout: none; }
+.bk-page figcaption { margin-top: 4px; text-align: center; font-size: .8rem; color: var(--muted); }
+@media print { .bk-pages { display: none !important; } }
+/* paid download */
+.bk-pay.wrap { max-width: 680px; margin-inline: auto; padding-block: 40px 70px; }
+.bk-pay h1 { margin: 12px 0; }
+.bk-steps { display: grid; gap: 12px; padding-left: 1.2rem; margin: 22px 0; }
+.bk-payto { margin-top: 8px; padding: 14px 16px; border: 1px dashed currentColor; border-radius: 10px; font-weight: 600; }
+.bk-payform p { display: grid; gap: 6px; margin: 0 0 14px; }
+.bk-payform input:not([type=file]) { font: inherit; color: inherit; background: transparent; border: 1.5px solid rgba(128,128,128,.4); border-radius: 10px; padding: .75rem .9rem; }
+.bk-payform .errorlist { color: #d92d20; margin: 0; padding: 0; list-style: none; }
+.bk-payform .hp { position: absolute; left: -9999px; }
+.bk-paymsg { margin: 0 0 12px; }
+.bk-account { display: grid; gap: 2px; margin: 0; }
+.bk-account dt { font-size: .8rem; color: var(--muted); }
+.bk-account dd { margin: 0 0 8px; overflow-wrap: anywhere; }
+.bk-qr { margin: 8px 0 0; text-align: center; }
+.bk-qr img { width: min(100%, 260px); height: auto; margin-inline: auto; background: #fff; padding: 10px; border-radius: 10px; }
