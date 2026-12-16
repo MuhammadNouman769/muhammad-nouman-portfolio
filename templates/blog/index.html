@@ -17,13 +17,14 @@
     {% for c in categories %}<a href="{% url 'blog:index' %}?c={{ c.slug }}" class="pill{% if active_category == c %} on{% endif %}">{{ c.name }}</a>{% endfor %}
   </div>
 
-    <div class="post-grid">
+    <div class="post-grid blog-card-grid">
     {% for post in posts_all %}
     <a class="post" href="{{ post.get_absolute_url }}" style="--ac:{{ post.cover_accent }}" data-reveal>
-      <span class="post-art" aria-hidden="true">{% if post.cover_image %}<img src="{{ post.cover_image.url }}" alt="" loading="lazy">{% endif %}<i></i><b>{{ post.category.name|default:'Article' }}</b></span>
+      <span class="post-art{% if not post.cover_image %} is-placeholder{% endif %}" aria-hidden="true">{% if post.cover_image %}<img src="{{ post.cover_image.url }}" alt="" loading="lazy">{% endif %}<i></i><b>{{ post.category.name|default:'Article' }}</b></span>
       <span class="mag-meta">{% if post == featured and page.number == 1 and not active_category %}Featured · {% endif %}{{ post.published_at|date:"j M Y" }} · {{ post.read_minutes }} min</span>
       <span class="post-title">{{ post.title }}</span>
       <span class="row-sub">{{ post.excerpt }}</span>
+      <span class="post-action">Read more <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 10h12m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
     </a>
     {% empty %}<p class="empty">No articles yet.</p>{% endfor %}
   </div>

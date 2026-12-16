@@ -20,10 +20,12 @@
         <h1>{{ project.short_title }}</h1>
         {% if project.subtitle %}<p class="lede">{{ project.subtitle }}</p>{% endif %}
         <p class="row-actions">
+          {% if project.demo_url %}<a class="btn btn-solid" href="{{ project.demo_url }}" target="_blank" rel="noopener">Try the demo ↗</a>{% endif %}
           {% if project.live_url %}<a class="btn btn-solid" href="{{ project.live_url }}" target="_blank" rel="noopener">Visit live site</a>{% endif %}
           {% if project.github_url %}<a class="btn btn-line" href="{{ project.github_url }}" target="_blank" rel="noopener">View source</a>{% endif %}
-          {% if not project.live_url and not project.github_url %}<button class="btn btn-solid" type="button" data-hire>Hire me for something like this</button>{% endif %}
+          {% if not project.live_url and not project.github_url and not project.demo_url %}<button class="btn btn-solid" type="button" data-hire>Hire me for something like this</button>{% endif %}
         </p>
+        {% if project.demo_url and project.demo_note %}<p class="cs-demo-note">{{ project.demo_note }}</p>{% endif %}
       </div>
       <div class="cs-hero-vis" data-tilt><div class="arch-wrap">{% if project.image %}<img class="cs-shot" src="{{ project.image.url }}" alt="Screenshot of {{ project.short_title }}" loading="eager" decoding="async">{% else %}{% include 'partials/mock.html' with kind=project.kind accent=project.accent %}{% endif %}</div></div>
     </div>
@@ -58,9 +60,10 @@
   </section>
   {% endif %}
 
-  {% if project.architecture_steps %}
+  {% if project.architecture_steps or project.architecture_image %}
   <section class="wrap cs-arch">
     <h2>How it fits together</h2>
+    {% if project.architecture_image %}<figure class="cs-diagram"><img src="{{ project.architecture_image.url }}" alt="Architecture diagram of {{ project.title }}" loading="lazy"></figure>{% endif %}
     <ol class="flow" data-progress>
       {% for a in project.architecture_steps %}
       <li style="--i:{{ forloop.counter0 }}"><span class="flow-n">{{ forloop.counter }}</span><b>{{ a.label }}</b>{% if a.detail %}<span>{{ a.detail }}</span>{% endif %}</li>

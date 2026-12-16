@@ -1,8 +1,9 @@
 {% load static %}<!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
   <script>
     document.documentElement.classList.add('js');
   </script>
@@ -12,7 +13,7 @@
   <meta name="author" content="{{ site.owner_name }}">
   <meta name="robots" content="{% block robots %}index, follow, max-image-preview:large{% endblock %}">
   <link rel="canonical" href="{% block canonical %}{{ CANONICAL_URL }}{% endblock %}">
-  <meta name="theme-color" content="#0a2321">
+  <meta name="theme-color" content="#ffffff">
   {% if site.google_site_verification %}<meta name="google-site-verification" content="{{ site.google_site_verification }}">{% endif %}
   {% if site.bing_site_verification %}<meta name="msvalidate.01" content="{{ site.bing_site_verification }}">{% endif %}
 
@@ -35,16 +36,18 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;700&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
   <link rel="stylesheet" href="{% static 'css/site.css' %}">
-  <link rel="stylesheet" href="{% static 'css/v4.css' %}">
+  <link rel="stylesheet" href="{% static 'css/v4.css' %}?v=20261216-1">
   <link rel="stylesheet" href="{% static 'css/banners.css' %}">
   <link rel="stylesheet" href="{% static 'css/chrome.css' %}">
   <link rel="stylesheet" href="{% static 'css/bot.css' %}">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300..800&family=DM+Sans:wght@400;500;700&display=swap">
-  <link rel="stylesheet" href="{% static 'css/nv.css' %}?v=20261214-4">
-  <link rel="stylesheet" href="{% static 'css/xv-theme.css' %}?v=1">
+  <link rel="stylesheet" href="{% static 'css/nv.css' %}?v=20261216-1">
+  <link rel="stylesheet" href="{% static 'css/xv-theme.css' %}?v=20261216-3">
   <link rel="stylesheet" href="{% static 'css/polish.css' %}?v=1">
-  <link rel="stylesheet" href="{% static 'css/pagination.css' %}?v=1">
+  <link rel="stylesheet" href="{% static 'css/pagination.css' %}?v=20261216-2">
   <link rel="stylesheet" href="{% static 'css/polish.css' %}?v=1">
+  <link rel="stylesheet" href="{% static 'css/features.css' %}?v=2">
+  <link rel="stylesheet" href="{% static 'css/blog-cards.css' %}?v=9">
 
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{{ PERSON_JSONLD|safe }},{"@type":"WebSite","@id":"{{ SITE_URL }}/#website","url":"{{ SITE_URL }}/","name":"{{ site.owner_name|escapejs }}","inLanguage":"en","publisher":{"@id":"{{ SITE_URL }}/#person"}}]}</script>
   {% block jsonld %}{% endblock %}
@@ -52,6 +55,7 @@
 <body class="{% block body_class %}{% endblock %}">
 <div id="progress" aria-hidden="true"></div><div id="glow" aria-hidden="true"></div>
 <div class="veil" id="veil" aria-hidden="true"></div>
+<div class="sr-only" id="pagination-announcement" role="status" aria-live="polite" aria-atomic="true"></div>
 <a class="skip" href="#main">Skip to content</a>
 {% include 'partials/header.html' %}
 
@@ -66,11 +70,14 @@
 {% include 'partials/footer.html' %}
 {% include 'partials/hire_dialog.html' %}
 {% include 'partials/bot.html' %}
+{% include 'partials/search.html' %}
 <script src="{% static 'js/site.js' %}" defer></script>
+<script src="{% static 'js/pagination.js' %}?v=20261216-2" defer></script>
 <script src="{% static 'js/bot.js' %}" defer></script>
 <script src="{% static 'js/banners.js' %}" defer></script>
 <script src="{% static 'js/chrome.js' %}" defer></script>
 <script src="{% static 'js/hero.js' %}" defer></script>
+<script src="{% static 'js/search.js' %}" defer></script>
 {% block extra_js %}{% endblock %}
 </body>
 </html>

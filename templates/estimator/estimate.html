@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Project estimate | {{ site.owner_name }}{% endblock %}
+{% block meta_description %}Choose what you need and see a rough price and timeline in seconds.{% endblock %}
+{% block content %}
+<section class="ft-page wrap" data-sec="Estimate">
+  <header class="ft-head"><span class="h-eyebrow">Project estimate</span><h1>What will it cost, and how long?</h1><p>Choose what you need. The range updates as you click.</p></header>
+  <form class="est-grid" method="post" id="est-form" data-calc-url="{% url 'estimator:calc' %}" data-cur="{{ site.estimate_currency }}">
+    {% csrf_token %}
+    <div class="hp" aria-hidden="true"><label>Leave empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+    <div class="est-main">
+      {% if errors.limit %}<p class="flash error">Too many requests. Please try again in an hour.</p>{% endif %}
+      <div class="ft-card"><h2 class="ft-step"><i>1</i>What are you building?</h2>{% if errors.type %}<p class="err">Pick one.</p>{% endif %}
+        <div class="opt-grid">{% for o in opts.types %}<label class="opt"><input type="radio" name="type" value="{{ o.pk }}" {% if data.type == o.pk|stringformat:'s' %}checked{% endif %} required><span><b>{{ o.label }}</b>{% if o.description %}<small>{{ o.description }}</small>{% endif %}</span></label>{% empty %}<p class="empty">Options are being set up. Please use the contact page.</p>{% endfor %}</div></div>
+      {% if opts.features %}<div class="ft-card"><h2 class="ft-step"><i>2</i>Extra features</h2>
+        <div class="opt-grid">{% for o in opts.features %}<label class="opt"><input type="checkbox" name="feature" value="{{ o.pk }}" {% if o.pk|stringformat:'s' in selected %}checked{% endif %}><span><b>{{ o.label }}</b>{% if o.description %}<small>{{ o.description }}</small>{% endif %}</span></label>{% endfor %}</div></div>{% endif %}
+      {% if opts.speeds %}<div class="ft-card"><h2 class="ft-step"><i>3</i>How fast?</h2>
+        <div class="opt-grid">{% for o in opts.speeds %}<label class="opt"><input type="radio" name="speed" value="{{ o.pk }}" {% if data.speed == o.pk|stringformat:'s' or not data.speed and forloop.first %}checked{% endif %}><span><b>{{ o.label }}</b>{% if o.description %}<small>{{ o.description }}</small>{% endif %}</span></label>{% endfor %}</div></div>{% endif %}
+      <div class="ft-card"><h2 class="ft-step"><i>4</i>Send it to me</h2>
+        <div class="ft-grid2">
+          <p><label for="e-name">Your name</label><input id="e-name" name="name" value="{{ data.name }}" required maxlength="80" autocomplete="name">{% if errors.name %}<span class="err">Required.</span>{% endif %}</p>
+          <p><label for="e-email">Email</label><input id="e-email" type="email" name="email" value="{{ data.email }}" required autocomplete="email">{% if errors.email %}<span class="err">Enter a valid email.</span>{% endif %}</p>
+          <p><label for="e-phone">WhatsApp (optional)</label><input id="e-phone" name="phone" value="{{ data.phone }}" autocomplete="tel"></p>
+          <p class="span2"><label for="e-note">Anything else? (optional)</label><textarea id="e-note" name="note" rows="3" maxlength="1500">{{ data.note }}</textarea></p>
+        </div>
+      </div>
+    </div>
+    <aside class="est-side"><div class="ft-card est-total" aria-live="polite">
+      <p class="muted">Estimated range</p>
+      <p class="est-price"><b id="est-range">—</b></p>
+      <p class="est-days"><span id="est-days">—</span></p>
+      <p class="muted">{{ site.estimate_note }}</p>
+      <button class="btn btn-solid btn-lg" type="submit">Send me this estimate</button>
+    </div></aside>
+  </form>
+</section>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/estimate.js' %}" defer></script>{% endblock %}

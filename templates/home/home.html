@@ -105,6 +105,25 @@
   </div>
 </section>
 
+{# 4b ─ TESTIMONIALS #}
+{% if testimonials %}
+<section class="h-sec" id="kind-words" data-sec="Testimonials">
+  <div class="wrap">
+    <header class="h-head"><div><span class="h-eyebrow">Kind words</span><h2>What people say about working with me.</h2></div></header>
+    <div class="tm-grid">
+      {% for t in testimonials %}
+      <figure class="tm">
+        <p class="tm-stars" role="img" aria-label="{{ t.rating }} / 5">{% for i in "12345" %}<i class="{% if forloop.counter <= t.rating %}on{% endif %}">★</i>{% endfor %}</p>
+        <blockquote>{{ t.quote }}</blockquote>
+        <figcaption>{% if t.photo %}<img src="{{ t.photo.url }}" alt="" width="44" height="44" loading="lazy">{% else %}<span class="tm-av">{{ t.initials }}</span>{% endif %}
+          <span><b>{{ t.name }}</b>{% if t.byline %}<small>{{ t.byline }}</small>{% endif %}{% if t.project %}<small><a href="{{ t.project.get_absolute_url }}">{{ t.project.short_title }}</a></small>{% endif %}</span></figcaption>
+      </figure>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
 {# 5 ─ ENGAGEMENT MODELS #}
 <section class="h-sec" id="hire" data-sec="Hire me">
   <div class="wrap">
@@ -146,6 +165,20 @@
     </div>
   </div>
 </section>
+
+{# GITHUB #}
+{% if github %}
+<section class="h-sec h-alt" id="open-source" data-sec="GitHub">
+  <div class="wrap">
+    <header class="h-head"><div><span class="h-eyebrow">Open source</span><h2>Live from GitHub.</h2><p>Numbers and latest work, refreshed automatically.</p></div><a class="btn btn-ghost" href="{{ github.url }}" target="_blank" rel="me noopener">@{{ github.username }} ↗</a></header>
+    <div class="gh">
+      <ul class="gh-stats"><li><b>{{ github.repos }}</b><span>Public repos</span></li><li><b>{{ github.stars }}</b><span>Stars earned</span></li><li><b>{{ github.followers }}</b><span>Followers</span></li></ul>
+      {% if github.languages %}<div class="gh-langs" aria-label="Languages"><div class="gh-bar">{% for l in github.languages %}<i style="flex:{{ l.count }}" class="lg{{ forloop.counter }}" title="{{ l.name }}"></i>{% endfor %}</div><ul>{% for l in github.languages %}<li><i class="lg{{ forloop.counter }}"></i>{{ l.name }} <small>{{ l.pct }}%</small></li>{% endfor %}</ul></div>{% endif %}
+      <ul class="gh-repos">{% for r in github.recent %}<li><a href="{{ r.url }}" target="_blank" rel="noopener"><b>{{ r.name }}</b><span>{{ r.text }}</span><small>{% if r.language %}{{ r.language }} · {% endif %}★ {{ r.stars }} · {{ r.pushed }}</small></a></li>{% endfor %}</ul>
+    </div>
+  </div>
+</section>
+{% endif %}
 
 {# 8 ─ BLOG #}
 {% if latest_posts %}

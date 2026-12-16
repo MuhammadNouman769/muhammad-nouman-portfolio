@@ -19,6 +19,10 @@ def robots_txt(request):
         'Disallow: /books/*/volume/',
         'Disallow: /books/*/buy/',
         'Disallow: /books/order/',
+        'Disallow: /api/',
+        'Disallow: /search/',
+        'Disallow: /book-a-call/done/',
+        'Disallow: /estimate/done/',
         f'Disallow: /{settings.DJANGO_ADMIN_URL}',
         '',
         f'Sitemap: {settings.SITE_URL}/sitemap.xml',
@@ -37,6 +41,9 @@ STATIC_PAGES = [
     ('skills:skills', '0.6', 'monthly'),
     ('services:services', '0.7', 'monthly'),
     ('contact:contact', '0.6', 'yearly'),
+    ('booking:book', '0.6', 'monthly'),
+    ('estimator:estimate', '0.6', 'monthly'),
+    ('playground:playground', '0.5', 'monthly'),
 ]
 
 

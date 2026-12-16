@@ -11,7 +11,17 @@
     {% for row in rows %}
       <tr data-id="{{ row.obj.pk }}" {% if res.reorder %}draggable="true"{% endif %} class="{% if row.flags.published is False %}dim{% endif %}">
         <td class="grip-col">{% if res.reorder %}<span class="grip" title="Drag to reorder"><svg class="ic"><use href="#i-drag"/></svg></span>{% endif %}</td>
-        {% for c in row.cells %}<td>{% if forloop.first %}<a href="{% url 'dashboard:resource_edit' res.key row.obj.pk %}"><b>{{ c }}</b></a>{% else %}<span class="cell-sub">{{ c|truncatechars:70 }}</span>{% endif %}</td>{% endfor %}
+        {% for c in row.cells %}<td>
+          {% if res.key == 'book-reviews' and forloop.counter0 == 4 %}
+          <form class="review-reply-editor" method="post" action="{% url 'dashboard:book_review_reply' row.obj.pk %}" data-review-reply>
+            {% csrf_token %}
+            <textarea class="inp" name="owner_reply" rows="2" maxlength="800" aria-label="Reply to {{ row.obj.name }}">{{ row.obj.owner_reply }}</textarea>
+            <div class="review-reply-tools"><button class="btn btn-sm btn-primary" type="submit">Save reply</button><button class="btn btn-sm" type="button" data-clear-reply>Clear</button></div>
+            <small class="muted" data-reply-status role="status" aria-live="polite">{% if row.obj.owner_reply %}Reply saved{% else %}No reply yet{% endif %}</small>
+          </form>
+          {% elif forloop.first %}<a href="{% url 'dashboard:resource_edit' res.key row.obj.pk %}"><b>{{ c }}</b></a>
+          {% else %}<span class="cell-sub">{{ c|truncatechars:70 }}</span>{% endif %}
+        </td>{% endfor %}
         {% if res.toggles %}<td class="toggles">
           {% for f, val in row.flags.items %}<button type="button" class="chip-toggle {% if val %}on{% endif %}" data-toggle="{% url 'dashboard:resource_toggle' res.key row.obj.pk f %}" aria-pressed="{{ val|yesno:'true,false' }}">{{ f|capfirst }}</button>{% endfor %}
         </td>{% endif %}
@@ -25,4 +35,45 @@
     </tbody>
   </table></div>
 </div>
+{% endblock %}
+{% block extra_js %}
+{% if res.key == 'book-reviews' %}
+<script>
+  document.querySelectorAll('[data-review-reply]').forEach(function (form) {
+    var status = form.querySelector('[data-reply-status]');
+    var field = form.querySelector('[name="owner_reply"]');
+    var submit = form.querySelector('[type="submit"]');
+
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      submit.disabled = true;
+      fetch(form.action, {
+        method: 'POST',
+        body: new FormData(form),
+        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+      })
+        .then(function (response) {
+          return response.json().then(function (data) {
+            if (!response.ok) throw { data: data };
+            return data;
+          });
+        })
+        .then(function (data) {
+          status.textContent = data.message;
+        })
+        .catch(function (error) {
+          status.textContent = error.data && error.data.message || 'Could not save reply. Please try again.';
+        })
+        .finally(function () {
+          submit.disabled = false;
+        });
+    });
+
+    form.querySelector('[data-clear-reply]').addEventListener('click', function () {
+      field.value = '';
+      form.requestSubmit();
+    });
+  });
+</script>
+{% endif %}
 {% endblock %}

@@ -41,6 +41,7 @@ urlpatterns = [
     path('account/', views.PasswordView.as_view(), name='account'),
 
     path('content/<str:key>/', views.resource_list, name='resource_list'),
+    path('content/book-reviews/<int:pk>/reply/', views.book_review_reply, name='book_review_reply'),
     path('content/<str:key>/new/', views.resource_edit, name='resource_new'),
     path('content/<str:key>/reorder/', views.resource_reorder, name='resource_reorder'),
     path('content/<str:key>/<int:pk>/', views.resource_edit, name='resource_edit'),

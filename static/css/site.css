@@ -307,7 +307,7 @@ button.c-card { width: 100%; font: inherit; color: inherit; cursor: pointer; }
 .field textarea { resize: vertical; min-height: 9.5rem; padding-top: 1.9rem; }
 .field label { position: absolute; left: 1.1rem; top: 1.05rem; color: var(--muted); font-weight: 520; pointer-events: none; transform-origin: left top; transition: transform .3s var(--ease), color .25s; }
 .field input:focus + label, .field input:not(:placeholder-shown) + label, .field textarea:focus + label, .field textarea:not(:placeholder-shown) + label { transform: translateY(-.62rem) scale(.74); color: var(--accent); }
-.opt { font-weight: 400; opacity: .7; }
+.field .optional-note { padding: 0; border: 0; border-radius: 0; background: transparent; font-weight: 400; opacity: .7; }
 .f-state { position: absolute; right: 1rem; top: 1.1rem; width: 24px; height: 24px; pointer-events: none; }
 .f-state svg { position: absolute; inset: 0; width: 24px; height: 24px; fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 30; stroke-dashoffset: 30; transition: stroke-dashoffset .5s var(--ease); }
 .field.ok .f-state svg.i-ok { stroke: var(--ok); stroke-dashoffset: 0; } .field.bad .f-state svg.i-bad { stroke: var(--bad); stroke-dashoffset: 0; }

@@ -1,24 +1,24 @@
 {% load static %}<!DOCTYPE html>
-<html lang="en" data-theme="light"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#0a2321">
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#ffffff">
 <title>Sign in | {{ site.owner_name }}</title><link rel="icon" href="{% static 'images/favicon.svg' %}" type="image/svg+xml">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&display=swap">
 <style>
 *,*::before,*::after{box-sizing:border-box}
 html,body{height:100%;margin:0}
-body{font-family:'Bricolage Grotesque',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0a2321;color:#f2f2f0;overflow:hidden;-webkit-font-smoothing:antialiased}
+body{font-family:'Bricolage Grotesque',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f4f7f6;color:#0a2321;overflow:hidden;-webkit-font-smoothing:antialiased}
 .aurora{position:fixed;inset:0;overflow:hidden;pointer-events:none}
 .aurora i{position:absolute;border-radius:50%;filter:blur(100px);opacity:.14;animation:drift 22s ease-in-out infinite}
 .aurora i:nth-child(1){width:560px;height:560px;left:-160px;top:-160px;background:#0ebab1}
 .aurora i:nth-child(2){width:480px;height:480px;right:-140px;top:10%;background:#f2f2f0;opacity:.05;animation-delay:-8s}
 .aurora i:nth-child(3){width:420px;height:420px;left:38%;bottom:-200px;background:#0ebab1;opacity:.10;animation-delay:-14s}
 @keyframes drift{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(50px,-36px) scale(1.14)}}
-.gridbg{position:fixed;inset:0;pointer-events:none;background-image:linear-gradient(rgba(242,242,240,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(242,242,240,.06) 1px,transparent 1px);background-size:64px 64px;-webkit-mask-image:radial-gradient(70% 70% at 50% 50%,#000 20%,transparent 80%);mask-image:radial-gradient(70% 70% at 50% 50%,#000 20%,transparent 80%)}
+.gridbg{position:fixed;inset:0;pointer-events:none;background-image:linear-gradient(rgba(10,35,33,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(10,35,33,.045) 1px,transparent 1px);background-size:64px 64px;-webkit-mask-image:radial-gradient(70% 70% at 50% 50%,#000 20%,transparent 80%);mask-image:radial-gradient(70% 70% at 50% 50%,#000 20%,transparent 80%)}
 #particles{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 .stage{position:fixed;inset:0;perspective:1500px;overflow:hidden}
-.floor{position:absolute;left:0;right:0;height:3px;background:repeating-linear-gradient(90deg,#f2f2f0 0 2px,transparent 2px 16px);opacity:.85}
+.floor{position:absolute;left:0;right:0;height:3px;background:repeating-linear-gradient(90deg,#0a2321 0 2px,transparent 2px 16px);opacity:.35}
 .brand{position:absolute;left:clamp(18px,3vw,40px);top:clamp(16px,3vw,32px);display:flex;align-items:center;gap:12px;font-weight:700;letter-spacing:-.02em;z-index:5}
 .brand span{width:40px;height:40px;border-radius:0;display:grid;place-items:center;background:#0ebab1;color:#fff;box-shadow:3px 3px 0 #f2f2f0;font-size:.95rem}
-.brand small{display:block;font-weight:500;font-size:.72rem;color:#9a9a96;letter-spacing:.12em;text-transform:uppercase}
+.brand small{display:block;font-weight:500;font-size:.72rem;color:#63716e;letter-spacing:.12em;text-transform:uppercase}
 /* card */
 .rail{position:absolute;left:0;top:0;will-change:transform;transform-origin:100% 50%;transform-style:preserve-3d;z-index:3}
 .login-card{position:relative;width:min(400px,calc(100vw - 32px));padding:clamp(24px,4vw,36px);border-radius:0;background:#f2f2f0;color:#0a2321;border:2px solid #f2f2f0;box-shadow:10px 10px 0 #0ebab1;display:grid;gap:14px}
@@ -47,7 +47,7 @@ body{font-family:'Bricolage Grotesque',system-ui,-apple-system,Segoe UI,Roboto,s
 /* rope */
 .rope{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible}
 .rope path{fill:none;stroke-linecap:round}
-.rope .r1{stroke:#0ebab1;stroke-width:7}.rope .r2{stroke:#f2f2f0;stroke-width:3;stroke-dasharray:3 8}
+.rope .r1{stroke:#0ebab1;stroke-width:7}.rope .r2{stroke:#73817e;stroke-width:3;stroke-dasharray:3 8}
 .rope.drop{animation:ropedrop .9s ease-in forwards}
 @keyframes ropedrop{to{opacity:0;transform:translateY(60px)}}
 /* person */

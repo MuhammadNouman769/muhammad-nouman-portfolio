@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}API playground | {{ site.owner_name }}{% endblock %}
+{% block meta_description %}Try the live JSON API behind this portfolio: projects, blog, books, skills and a project estimator.{% endblock %}
+{% block content %}
+<section class="ft-page wrap" data-sec="Playground">
+  <header class="ft-head"><span class="h-eyebrow">API playground</span><h1>Try the API behind this site</h1><p>Real endpoints, real data. Pick one, press Send, read the response. No sign-up, limited to 60 requests a minute.</p></header>
+  <div class="pg" id="pg" data-endpoints="{{ endpoints_json }}">
+    <nav class="pg-list" aria-label="Endpoints">
+      {% for e in endpoints %}<button type="button" class="pg-ep" data-i="{{ forloop.counter0 }}"><b class="m {{ e.method|lower }}">{{ e.method }}</b><span>{{ e.path }}</span></button>{% endfor %}
+    </nav>
+    <div class="pg-main">
+      <p class="pg-about" id="pg-about"></p>
+      <div class="pg-bar"><b class="m" id="pg-m">GET</b><input id="pg-url" aria-label="URL" spellcheck="false" autocomplete="off"><button class="btn btn-solid" type="button" id="pg-send">Send</button></div>
+      <div class="pg-params" id="pg-params"></div>
+      <textarea id="pg-body" class="pg-body" rows="4" spellcheck="false" hidden aria-label="JSON body"></textarea>
+      <div class="pg-meta" id="pg-meta" aria-live="polite"><span>Press Send to see the response.</span></div>
+      <div class="pg-tabs" role="tablist"><button role="tab" aria-selected="true" data-t="res">Response</button><button role="tab" aria-selected="false" data-t="curl">cURL</button></div>
+      <pre class="pg-out" id="pg-out" tabindex="0"></pre>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/playground.js' %}" defer></script>{% endblock %}

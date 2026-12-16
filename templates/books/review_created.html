@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Manage your {{ kind }} | {{ site.owner_name }}{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block content %}
+<section class="wrap bk-pay" data-sec="Review saved">
+  <div class="bk-buy-card">
+    <span class="h-eyebrow">Saved successfully</span>
+    <h1>Your {{ kind }} is now public</h1>
+    <p class="lede">Keep this private link. It lets you edit or delete your {{ kind }} later.</p>
+    <p><a class="btn btn-solid" href="{{ manage_url }}">Open your private management link</a></p>
+    <p><a href="{{ book.get_absolute_url }}#reviews">Back to {{ book.title }}</a></p>
+  </div>
+</section>
+{% endblock %}

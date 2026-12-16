@@ -40,6 +40,7 @@ class PaginationTagTests(TestCase):
     def test_other_query_params_and_anchor_are_kept(self):
         html = self.render(1, '?q=django&c=en&page=1', anchor='library')
         self.assertIn('href="?q=django&amp;c=en&amp;page=2#library"', html)
+        self.assertIn('data-target-id="library"', html)
         self.assertNotRegex(html, r'page=1(?!\d)')          # page 1 is the bare URL
         self.assertIn('href="?q=django"', self.render(3, '?q=django'))
 

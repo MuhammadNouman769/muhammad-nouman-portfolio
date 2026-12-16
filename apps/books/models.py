@@ -190,6 +190,24 @@ class Book(models.Model):
         return [p.strip() for p in (self.purpose or '').split('\n\n') if p.strip()]
 
     @property
+    def approved_reviews(self):
+        return [r for r in self.reviews.all() if r.approved]
+
+    @property
+    def rating_count(self):
+        return len(self.approved_reviews)
+
+    @property
+    def rating_avg(self):
+        rows = self.approved_reviews
+        return round(sum(r.rating for r in rows) / len(rows), 1) if rows else 0
+
+    @property
+    def rating_stars(self):
+        """Filled star count (0-5) for the average, rounded to the nearest whole star."""
+        return int(round(self.rating_avg))
+
+    @property
     def meta(self):
         return self.meta_description or self.summary
 
@@ -277,3 +295,58 @@ class PurchaseRequest(models.Model):
     def can_download(self):
         return (self.status == self.APPROVED and self.expires_at is not None
                 and timezone.now() < self.expires_at and self.downloads_used < self.download_limit)
+
+
+class BookReview(models.Model):
+    """A visitor's published rating and comment, with an optional author reply."""
+    book = models.ForeignKey(Book, on_delete=models.CASCADE, related_name='reviews')
+    name = models.CharField(max_length=60)
+    rating = models.PositiveSmallIntegerField(default=5)
+    text = models.TextField(max_length=800, blank=True)
+    approved = models.BooleanField(default=True)
+    owner_reply = models.TextField(max_length=800, blank=True)
+    manage_token_hash = models.CharField(max_length=64, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.name}: {self.rating}/5 on {self.book}'
+
+
+class ReviewReply(models.Model):
+    """A public comment or one-level response in a book review thread."""
+    review = models.ForeignKey(BookReview, on_delete=models.CASCADE, related_name='replies')
+    parent_reply = models.ForeignKey(
+        'self', null=True, blank=True, on_delete=models.CASCADE, related_name='thread_replies')
+    name = models.CharField(max_length=60)
+    text = models.TextField(max_length=800)
+    is_review_author = models.BooleanField(default=False)
+    approved = models.BooleanField(default=True)
+    manage_token_hash = models.CharField(max_length=64, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['created_at']
+
+    def __str__(self):
+        return f'{self.name} commented on {self.review}'
+
+
+class PaymentNotice(models.Model):
+    """A payment message pushed to the webhook (bank / wallet SMS forwarder or merchant callback)."""
+    transaction_id = models.CharField(max_length=60, unique=True)
+    amount = models.PositiveIntegerField(default=0)
+    sender = models.CharField(max_length=80, blank=True)
+    raw = models.TextField(blank=True)
+    matched = models.ForeignKey(PurchaseRequest, null=True, blank=True, on_delete=models.SET_NULL, related_name='notices')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.transaction_id}: Rs {self.amount}'

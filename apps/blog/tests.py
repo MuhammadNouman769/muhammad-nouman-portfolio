@@ -58,7 +58,9 @@ class BlogViewTests(TestCase):
     def test_index_and_filter(self):
         r = self.client.get(reverse('blog:index'))
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(len(r.context['posts']), 6)
+        self.assertEqual(len(r.context['posts']), 3)
+        self.assertEqual(r.context['page'].paginator.per_page, 3)
+        self.assertEqual(len(self.client.get(reverse('blog:index'), {'page': 2}).context['posts']), 3)
         self.assertTrue(r.context['featured'].featured)
         r = self.client.get(reverse('blog:index'), {'c': 'devops'})
         self.assertEqual(r.context['active_category'].slug, 'devops')

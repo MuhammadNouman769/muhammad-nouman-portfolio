@@ -23,6 +23,10 @@ class Project(models.Model):
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_PROGRESS)
     github_url = models.URLField(blank=True)
     live_url = models.URLField(blank=True)
+    demo_url = models.URLField('Live demo link', blank=True, help_text='A page visitors can try without signing up (demo login, Swagger/API docs, sandbox). Adds a "Try the demo" button.')
+    demo_note = models.CharField('Demo note', max_length=160, blank=True, help_text='Shown under the button, e.g. Demo login: demo / demo1234.')
+    architecture_image = models.ImageField('Architecture diagram image', upload_to='projects/', blank=True, null=True,
+                                           help_text='Optional picture of the architecture (PNG/SVG/WebP). Shown next to the flow list.')
     image = models.ImageField(upload_to='projects/', blank=True, null=True)
     # --- card shown on the home page, Projects page and "More work" ---
     card_title = models.CharField(max_length=80, blank=True, help_text='Title on the card. Leave empty to use the project name.')

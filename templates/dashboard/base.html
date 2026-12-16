@@ -1,7 +1,7 @@
 {% load static %}<!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
-  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><meta name="theme-color" content="#ffffff">
   <meta name="robots" content="noindex, nofollow">
   <title>{% block title %}Dashboard{% endblock %} | {{ site.owner_name }}</title>
   <link rel="icon" href="{% static 'images/favicon.svg' %}" type="image/svg+xml">
@@ -12,10 +12,11 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300..800&family=DM+Sans:wght@400;500;700&display=swap">
   <link rel="stylesheet" href="{% static 'dashboard/nv-dash.css' %}">
   <link rel="stylesheet" href="{% static 'dashboard/polish.css' %}?v=1">
-  <link rel="stylesheet" href="{% static 'css/pagination.css' %}?v=1">
+  <link rel="stylesheet" href="{% static 'css/pagination.css' %}?v=20261216-1">
 </head>
 <body>
 <div id="nprog" aria-hidden="true"></div>
+<div class="sr-only" id="pagination-announcement" role="status" aria-live="polite" aria-atomic="true"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5M5.5 10v10h13V10"/></symbol>
   <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c2 .7 3.2 2.4 3.5 5.2"/></symbol>
@@ -39,6 +40,7 @@
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></symbol>
   <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
   <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h12v3M3.5 7.5V17A2.5 2.5 0 0 0 6 19.5h13.5V8H6a2.5 2.5 0 0 1-2.5-.5ZM16 13.5h2"/></symbol>
 </defs></svg>
 
@@ -55,8 +57,10 @@
       <a href="{% url 'dashboard:book_downloads' %}" class="{% if active == 'downloads' %}on{% endif %}"><svg class="ic"><use href="#i-dl"/></svg>Book downloads</a>
       <p class="side-group">Money</p>
       <a href="{% url 'dashboard:finance' %}" class="{% if active == 'finance' %}on{% endif %}"><svg class="ic"><use href="#i-wallet"/></svg>Income &amp; expenses</a>
+      <p class="side-group">Inbox</p>
+      {% for key, r in resources.items %}{% if r.group == 'Inbox' %}<a href="{% url 'dashboard:resource_list' key %}" class="{% if active == key %}on{% endif %}"><svg class="ic"><use href="#i-{{ r.icon }}"/></svg>{{ r.plural }}{% if key == 'bookings' and pending_bookings %}<b class="badge">{{ pending_bookings }}</b>{% elif key == 'book-reviews' and pending_reviews %}<b class="badge">{{ pending_reviews }}</b>{% elif key == 'estimates' and new_estimates %}<b class="badge">{{ new_estimates }}</b>{% endif %}</a>{% endif %}{% endfor %}
       <p class="side-group">Content</p>
-      {% for key, r in resources.items %}<a href="{% url 'dashboard:resource_list' key %}" class="{% if active == key %}on{% endif %}"><svg class="ic"><use href="#i-{{ r.icon }}"/></svg>{{ r.plural }}</a>{% endfor %}
+      {% for key, r in resources.items %}{% if r.group == 'Content' %}<a href="{% url 'dashboard:resource_list' key %}" class="{% if active == key %}on{% endif %}"><svg class="ic"><use href="#i-{{ r.icon }}"/></svg>{{ r.plural }}</a>{% endif %}{% endfor %}
       <a href="{% url 'dashboard:profile' %}" class="{% if active == 'profile' %}on{% endif %}"><svg class="ic"><use href="#i-user"/></svg>About text</a>
       <p class="side-group">Site</p>
       <a href="{% url 'dashboard:settings' %}" class="{% if active == 'settings' %}on{% endif %}"><svg class="ic"><use href="#i-sliders"/></svg>Site settings</a>
@@ -86,6 +90,7 @@
   <div class="dlg-actions"><button value="cancel" class="btn">Cancel</button><button value="ok" class="btn btn-danger" id="confirm-ok">Delete</button></div>
 </form></dialog>
 <script src="{% static 'dashboard/dash.js' %}" defer></script>
+<script src="{% static 'js/pagination.js' %}" defer></script>
 <script src="{% static 'dashboard/fx.js' %}" defer></script>
 {% block extra_js %}{% endblock %}
 <script src="{% static 'dashboard/richtext.js' %}" defer></script>

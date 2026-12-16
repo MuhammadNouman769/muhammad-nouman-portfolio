@@ -1,0 +1,10 @@
+
+<dialog id="search-dlg" class="sdlg" aria-label="Search the site" data-url="{% url 'sitesearch:search' %}">
+  <div class="sdlg-box">
+    <div class="sdlg-top"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="search-q" type="search" placeholder="Search projects, articles, books…" autocomplete="off" spellcheck="false" aria-label="Search">
+      <button type="button" class="sdlg-x" data-close aria-label="Close">Esc</button></div>
+    <ul id="search-res" class="sdlg-list" role="listbox"></ul>
+    <p class="sdlg-hint">Tip: press Ctrl K anywhere to search.</p>
+  </div>
+</dialog>

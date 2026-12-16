@@ -159,7 +159,9 @@ class DashboardTests(TestCase):
         form = {f: getattr(s, f) for f in ('owner_name', 'brand_short', 'role_title', 'company_name', 'company_role',
                 'hero_heading', 'hero_text', 'availability_text', 'email', 'phone', 'whatsapp', 'location', 'github',
                 'linkedin', 'x_twitter', 'meta_title', 'meta_description', 'keywords', 'google_site_verification', 'bing_site_verification')}
-        form.update(hero_heading='A brand new headline.', available='on')
+        form.update({f: getattr(s, f) for f in ('booking_start_hour', 'booking_end_hour', 'booking_slot_minutes', 'booking_notice_hours',
+                                                 'booking_window_days', 'booking_note', 'estimate_currency', 'estimate_note')})
+        form.update(hero_heading='A brand new headline.', available='on', booking_weekdays=['0', '1', '2'], booking_enabled='on', estimate_enabled='on')
         self.assertEqual(self.client.post('/dashboard/site-settings/', form).status_code, 302)
         self.assertContains(self.client.get('/'), 'A brand new headline.')
 

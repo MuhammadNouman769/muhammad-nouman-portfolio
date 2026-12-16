@@ -4,6 +4,8 @@ from django.urls import include, path, re_path
 from django.views.static import serve
 from django.views.generic import TemplateView
 
+from apps.playground.urls import api_patterns
+
 from . import views
 
 urlpatterns = [
@@ -22,6 +24,11 @@ urlpatterns = [
     path('contact/', include('apps.contact.urls')),
     path('subscribe/', include('apps.subscribers.urls')),
     path('chatbot/', include('apps.chatbot.urls')),
+    path('book-a-call/', include('apps.booking.urls')),
+    path('estimate/', include('apps.estimator.urls')),
+    path('playground/', include('apps.playground.urls')),
+    path('api/v1/', include((api_patterns, 'api'))),
+    path('search/', include('apps.sitesearch.urls')),
     path('privacy/', TemplateView.as_view(template_name='privacy.html'), name='privacy'),
 ]
 

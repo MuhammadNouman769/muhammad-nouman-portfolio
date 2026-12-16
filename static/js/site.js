@@ -533,7 +533,7 @@
     b.addEventListener('click', function () {
       var lbl = b.textContent;
       var done = function () { b.textContent = 'Link copied'; setTimeout(function () { b.textContent = lbl; }, 1600); };
-      if (navigator.clipboard) navigator.clipboard.writeText(location.href).then(done); else done();
+      if (navigator.clipboard) navigator.clipboard.writeText(location.origin + location.pathname + location.search).then(done); else done();
     });
   });
 })();

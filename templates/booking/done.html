@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+
+{% block title %}Call requested | {{ site.owner_name }}{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block content %}
+<section class="ft-page wrap ft-narrow" data-sec="Booking">
+  <header class="ft-head"><span class="h-eyebrow">{% if b.status == 'confirmed' %}Confirmed{% elif b.status == 'cancelled' %}Cancelled{% else %}Request received{% endif %}</span>
+    <h1>{{ b.start|date:"l, j F" }}</h1><p class="lede">{{ b.start|date:"h:i A" }} to {{ b.end|date:"h:i A" }} (PKT)</p></header>
+  <div class="ft-card">
+    <p>{% if b.status == 'confirmed' %}Your call is confirmed.{% elif b.status == 'cancelled' %}This call was cancelled. You can book another time.{% else %}Thanks. I will confirm by email with a meeting link.{% endif %}</p>
+    {% if b.meeting_link and b.status == 'confirmed' %}<p><a class="btn btn-solid" href="{{ b.meeting_link }}" target="_blank" rel="noopener">Open meeting link</a></p>{% endif %}
+    <div class="ft-actions"><a class="btn btn-ghost" href="{% url 'booking:ics' b.token %}">Add to calendar</a><a class="btn btn-ghost" href="{% url 'booking:book' %}">Book another time</a></div>
+    <p class="muted">Save this page's link. It always shows the latest status.</p>
+  </div>
+</section>
+{% endblock %}

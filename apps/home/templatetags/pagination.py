@@ -32,7 +32,7 @@ def paginate(context, page, label='Pages', anchor=''):
         else:
             items.append({'n': n, 'current': n == page.number, 'url': url(n)})
     return {
-        'label': label, 'items': items, 'num_pages': paginator.num_pages, 'number': page.number,
+        'label': label, 'anchor': anchor, 'items': items, 'num_pages': paginator.num_pages, 'number': page.number,
         'total': paginator.count, 'start': page.start_index(), 'end': page.end_index(),
         'prev_url': url(page.previous_page_number()) if page.has_previous() else '',
         'next_url': url(page.next_page_number()) if page.has_next() else '',

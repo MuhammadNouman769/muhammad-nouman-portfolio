@@ -5,7 +5,10 @@ from django.forms import inlineformset_factory
 
 from apps.about.models import Education, Profile
 from apps.blog.models import Category, Post
-from apps.books.models import Book, BookVolume
+from apps.booking.models import Booking
+from apps.books.models import Book, BookReview, BookVolume, PaymentNotice, ReviewReply
+from apps.estimator.models import EstimateOption, EstimateRequest
+from apps.testimonials.models import Testimonial
 from apps.experience.models import Experience, ExperienceHighlight
 from apps.projects.models import Project, ProjectFeature, ProjectTag
 from apps.services.models import Service
@@ -48,7 +51,7 @@ class DashModelForm(StyledMixin, forms.ModelForm):
 class ProjectForm(DashModelForm):
     class Meta:
         model = Project
-        fields = ['title', 'slug', 'summary', 'body', 'role', 'year', 'status', 'github_url', 'live_url',
+        fields = ['title', 'slug', 'summary', 'body', 'role', 'year', 'status', 'github_url', 'live_url', 'demo_url', 'demo_note', 'architecture_image',
                   'image', 'card_title', 'card_description', 'card_badge', 'card_image', 'featured', 'published', 'case_study', 'kind', 'accent', 'client_type', 'duration', 'team',
                   'challenge', 'solution', 'results', 'metrics', 'architecture', 'lessons', 'order_in_showcase']
         widgets = {'summary': forms.Textarea(attrs={'rows': 4}), 'body': forms.Textarea(attrs={'rows': 8}),
@@ -58,6 +61,7 @@ class ProjectForm(DashModelForm):
                    'accent': forms.TextInput(attrs={'type': 'color'})}
 
     clean_image = lambda self: self._check_upload('image')  # noqa: E731
+    clean_architecture_image = lambda self: self._check_upload('architecture_image')  # noqa: E731
     clean_card_image = lambda self: self._check_upload('card_image')  # noqa: E731
 
     def __init__(self, *args, **kwargs):
@@ -98,6 +102,27 @@ class SiteSettingsForm(DashModelForm):
     clean_og_image = lambda self: self._check_upload('og_image')  # noqa: E731
     clean_resume = lambda self: self._check_upload('resume')  # noqa: E731
     clean_payment_qr = lambda self: self._check_upload('payment_qr')  # noqa: E731
+
+    WEEKDAYS = [('0', 'Mon'), ('1', 'Tue'), ('2', 'Wed'), ('3', 'Thu'), ('4', 'Fri'), ('5', 'Sat'), ('6', 'Sun')]
+    booking_weekdays = forms.MultipleChoiceField(label='Days you take calls', choices=WEEKDAYS, required=False,
+                                                 widget=forms.CheckboxSelectMultiple(attrs={'class': 'checks'}))
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance and self.instance.pk:
+            self.initial['booking_weekdays'] = [str(d) for d in self.instance.weekday_list]
+
+    def clean_booking_weekdays(self):
+        return ','.join(sorted(self.cleaned_data.get('booking_weekdays') or []))
+
+    def clean(self):
+        data = super().clean()
+        start, end = data.get('booking_start_hour'), data.get('booking_end_hour')
+        if start is not None and end is not None and not (0 <= start <= 23 and 1 <= end <= 24 and end > start):
+            self.add_error('booking_end_hour', 'The last call must end after the first one starts (hours 0-24).')
+        if (data.get('booking_slot_minutes') or 30) < 10:
+            self.add_error('booking_slot_minutes', 'At least 10 minutes.')
+        return data
 
 
 class SkillCategoryForm(DashModelForm):
@@ -265,3 +290,58 @@ class BookVolumeForm(RowForm):
 
 BookVolumeFormSet = inlineformset_factory(Book, BookVolume, form=BookVolumeForm, fields=['title', 'pdf_file', 'pages', 'order'],
                                           extra=0, can_delete=True)
+
+
+class TestimonialForm(DashModelForm):
+    class Meta:
+        model = Testimonial
+        fields = ['name', 'role', 'company', 'quote', 'rating', 'photo', 'project', 'published']
+        widgets = {'quote': forms.Textarea(attrs={'rows': 4})}
+
+    clean_photo = lambda self: self._check_upload('photo')  # noqa: E731
+
+
+class BookingDashForm(DashModelForm):
+    class Meta:
+        model = Booking
+        fields = ['status', 'name', 'email', 'phone', 'topic', 'start', 'minutes', 'meeting_link']
+        widgets = {'start': forms.DateTimeInput(attrs={'type': 'datetime-local'}, format='%Y-%m-%dT%H:%M')}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['start'].input_formats = ['%Y-%m-%dT%H:%M', '%Y-%m-%d %H:%M:%S', '%Y-%m-%d %H:%M']
+
+
+class EstimateOptionForm(DashModelForm):
+    class Meta:
+        model = EstimateOption
+        fields = ['kind', 'label', 'description', 'price', 'days', 'multiplier', 'active']
+
+
+class EstimateRequestForm(DashModelForm):
+    class Meta:
+        model = EstimateRequest
+        fields = ['handled', 'name', 'email', 'phone', 'note', 'summary', 'low', 'high', 'days']
+        widgets = {'note': forms.Textarea(attrs={'rows': 3}), 'summary': forms.Textarea(attrs={'rows': 4})}
+
+
+class BookReviewForm(DashModelForm):
+    class Meta:
+        model = BookReview
+        fields = ['approved', 'book', 'name', 'rating', 'text', 'owner_reply']
+        widgets = {'text': forms.Textarea(attrs={'rows': 4}),
+                   'owner_reply': forms.Textarea(attrs={'rows': 4})}
+
+
+class ReviewReplyDashForm(DashModelForm):
+    class Meta:
+        model = ReviewReply
+        fields = ['approved', 'review', 'name', 'text']
+        widgets = {'text': forms.Textarea(attrs={'rows': 4})}
+
+
+class PaymentNoticeForm(DashModelForm):
+    class Meta:
+        model = PaymentNotice
+        fields = ['transaction_id', 'amount', 'sender', 'raw']
+        widgets = {'raw': forms.Textarea(attrs={'rows': 4})}

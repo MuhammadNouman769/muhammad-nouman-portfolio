@@ -129,3 +129,29 @@ One-time setup (Bash console):
 
 After that, every update is just:  `deploy`
 (it pulls, installs requirements, migrates, collects static files and reloads the site).
+
+## New features (v5)
+
+Everything below is managed from the dashboard. Deploy as usual (`git add -A`, commit, push, `deploy`), then run `python manage.py migrate` once.
+
+| Feature | Public page | Where you manage it |
+|---|---|---|
+| Client testimonials | Home page, "Kind words" | Content, Testimonials |
+| Call booking | `/book-a-call/` | Inbox, Call bookings. Days, hours and call length: Site settings, Call booking |
+| Project estimate | `/estimate/` | Content, Estimate options (prices). Requests: Inbox, Estimate requests |
+| Live demo and diagram | Case study page | Projects, "Live demo and diagram" |
+| API playground | `/playground/` (API at `/api/v1/`) | Nothing to manage, it reads your live content |
+| Search | Ctrl K or `/` on any page | Nothing to manage |
+| Light / dark mode | Button in the header | Nothing to manage |
+| GitHub live stats | Home page, "Open source" | Site settings, Social (GitHub link), Home page extras |
+| Blog extras | Article pages | Nothing to manage (copy button, reading progress, active contents link) |
+| Book reviews and ratings | Book page | Inbox, Book reviews (approve before they show) |
+| Automatic payment approval | `/books/payments/webhook/` | Site settings, Automatic payment approval |
+
+**Automatic payment approval.** Set a long secret in Site settings. Point an SMS-forwarder app or a payment provider at
+`https://your-site/books/payments/webhook/` with the header `X-Webhook-Secret: <your secret>` and a JSON body like
+`{"transaction_id": "ABC123456", "amount": 200}` or `{"message": "<the SMS text>"}`. When a buyer's Transaction ID and amount
+match, the order is approved and the buyer is emailed the download link. Unmatched notices are listed under Inbox, Payment notices.
+JazzCash and Easypaisa merchant APIs need your own merchant account; this endpoint is what they (or an SMS forwarder) call.
+
+Sample data for the new sections: `python manage.py seed_features` (remove with `--remove`).

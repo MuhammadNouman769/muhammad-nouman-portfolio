@@ -20,7 +20,9 @@ from django.views.decorators.http import require_POST
 
 from apps.analytics.models import PageView, Visitor
 from apps.analytics.utils import client_ip
-from apps.books.models import PurchaseRequest
+from apps.booking.models import Booking
+from apps.books.models import BookReview, PurchaseRequest
+from apps.estimator.models import EstimateRequest
 from apps.contact.models import ContactMessage
 from apps.projects.models import Project
 from apps.siteconfig.models import SiteSettings
@@ -47,6 +49,9 @@ def _nav(request):
         'unread_count': ContactMessage.objects.filter(is_read=False).count(),
         'resources': RESOURCES,
         'pending_orders': PurchaseRequest.objects.filter(status='pending').count(),
+        'pending_bookings': Booking.objects.filter(status='pending').count(),
+        'pending_reviews': BookReview.objects.filter(approved=False).count(),
+        'new_estimates': EstimateRequest.objects.filter(handled=False).count(),
     }
 
 
@@ -313,6 +318,22 @@ def resource_toggle(request, key, pk, field):
     if request.headers.get('x-requested-with') == 'fetch':
         return JsonResponse({'ok': True, 'value': getattr(obj, field)})
     return redirect('dashboard:resource_list', key)
+
+
+@staff_required
+@require_POST
+def book_review_reply(request, pk):
+    review = get_object_or_404(BookReview, pk=pk)
+    reply = request.POST.get('owner_reply', '').strip()
+    if len(reply) > 800:
+        return JsonResponse({'ok': False, 'message': 'Replies must be 800 characters or fewer.'}, status=400)
+    review.owner_reply = reply
+    review.save(update_fields=['owner_reply'])
+    return JsonResponse({
+        'ok': True,
+        'message': 'Reply removed.' if not reply else 'Reply saved.',
+        'empty': not bool(reply),
+    })
 
 
 # ---------------------------------------------------------------- SEO checks

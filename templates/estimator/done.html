@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+
+{% block title %}Your estimate | {{ site.owner_name }}{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block content %}
+<section class="ft-page wrap ft-narrow" data-sec="Estimate">
+  <header class="ft-head"><span class="h-eyebrow">Your estimate</span><h1>{{ e.currency }}{{ e.low }} – {{ e.currency }}{{ e.high }}</h1><p class="lede">About {{ e.days }} working days.</p></header>
+  <div class="ft-card"><ul class="ticks">{% for i in items %}<li>{{ i }}</li>{% endfor %}</ul>
+    <p class="muted">{{ site.estimate_note }}</p>
+    <p>I received your details and will reply by email soon.</p>
+    <div class="ft-actions"><a class="btn btn-solid" href="{% url 'booking:book' %}">Book a call</a><a class="btn btn-ghost" href="{% url 'estimator:estimate' %}">Change the options</a></div></div>
+</section>
+{% endblock %}

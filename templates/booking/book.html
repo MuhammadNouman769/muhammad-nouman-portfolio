@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+
+{% block title %}Book a call | {{ site.owner_name }}{% endblock %}
+{% block meta_description %}Pick a time and book a short call to talk about your project.{% endblock %}
+{% block content %}
+<section class="ft-page wrap" data-sec="Booking">
+  <header class="ft-head"><span class="h-eyebrow">Book a call</span><h1>Pick a time that suits you</h1><p>A {{ minutes }}-minute call to talk about your project. {{ site_note }}</p></header>
+  <form class="ft-card bk-form" method="post" id="book-form" data-slots-url="{% url 'booking:slots' %}">
+    {% csrf_token %}
+    <div class="hp" aria-hidden="true"><label>Leave empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+    {{ form.non_field_errors }}
+    <h2 class="ft-step"><i>1</i>Choose a day</h2>
+    <div class="cal-days" id="cal-days" role="radiogroup" aria-label="Choose a day">
+      {% for d in days %}<button type="button" class="cal-day" role="radio" aria-checked="false" data-date="{{ d|date:'Y-m-d' }}"><small>{{ d|date:"D" }}</small><b>{{ d|date:"j" }}</b><small>{{ d|date:"M" }}</small></button>{% empty %}<p class="empty">No days are open right now. Please use the contact page.</p>{% endfor %}
+    </div>
+    <h2 class="ft-step"><i>2</i>Choose a time</h2>
+    <div class="cal-slots" id="cal-slots" aria-live="polite"><p class="muted">Pick a day first.</p></div>
+    <input type="hidden" name="start" id="id_start" value="{{ form.start.value|default:'' }}">
+    {{ form.start.errors }}
+    <h2 class="ft-step"><i>3</i>Your details</h2>
+    <div class="ft-grid2">
+      <p><label for="id_name">Your name</label><input id="id_name" name="name" value="{{ form.name.value|default:'' }}" required maxlength="80" autocomplete="name">{{ form.name.errors }}</p>
+      <p><label for="id_email">Email</label><input id="id_email" type="email" name="email" value="{{ form.email.value|default:'' }}" required autocomplete="email">{{ form.email.errors }}</p>
+      <p><label for="id_phone">WhatsApp number (optional)</label><input id="id_phone" name="phone" value="{{ form.phone.value|default:'' }}" autocomplete="tel" inputmode="tel">{{ form.phone.errors }}</p>
+      <p><label for="id_topic">What is it about? (optional)</label><input id="id_topic" name="topic" value="{{ form.topic.value|default:'' }}" maxlength="140">{{ form.topic.errors }}</p>
+    </div>
+    <button class="btn btn-solid btn-lg" type="submit" id="book-submit" disabled>Request this time</button>
+  </form>
+</section>
+{% endblock %}
+{% block extra_js %}{% load static %}<script src="{% static 'js/booking.js' %}" defer></script>{% endblock %}

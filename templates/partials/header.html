@@ -26,7 +26,8 @@
           <div class="dd-menu" role="menu">{% for sv in nav_services %}<a role="menuitem" href="{% url 'services:services' %}#list">{{ sv.title }}</a>{% empty %}<a role="menuitem" href="{% url 'services:services' %}">All services</a>{% endfor %}<a role="menuitem" href="{% url 'contact:contact' %}">Start a project</a></div></div>
       </nav>
       <div class="nav-tools">
-        <a class="btn btn-ghost btn-sm nav-contact" href="{% url 'contact:contact' %}">Contact</a>
+        <button class="tool-btn" type="button" data-search aria-label="Search" title="Search (Ctrl K)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+        {% if site.booking_enabled %}<a class="btn btn-ghost btn-sm nav-contact" href="{% url 'booking:book' %}">Book a call</a>{% else %}<a class="btn btn-ghost btn-sm nav-contact" href="{% url 'contact:contact' %}">Contact</a>{% endif %}
         <button class="btn btn-solid btn-sm nav-hire" type="button" data-hire>Let’s talk</button>
       </div>
     </div>
@@ -51,6 +52,10 @@
     <a href="{% url 'services:services' %}"><i>04</i>Services</a>
     <a href="{% url 'books:index' %}"><i>05</i>Books</a>
     <a href="{% url 'contact:contact' %}"><i>06</i>Contact</a>
+    {% if site.booking_enabled %}<a href="{% url 'booking:book' %}"><i>07</i>Book a call</a>{% endif %}
+    {% if site.estimate_enabled %}<a href="{% url 'estimator:estimate' %}"><i>08</i>Estimate</a>{% endif %}
+    <a href="{% url 'playground:playground' %}"><i>09</i>API</a>
+    <button type="button" data-search><i>⌕</i>Search</button>
     {% if site.resume %}<a href="{{ site.resume.url }}" target="_blank" rel="noopener"><i>PDF</i>Résumé</a>{% endif %}
     {% if site.github %}<a href="{{ site.github }}" target="_blank" rel="me noopener"><i>GH</i>GitHub</a>{% endif %}
     {% if site.linkedin %}<a href="{{ site.linkedin }}" target="_blank" rel="me noopener"><i>in</i>LinkedIn</a>{% endif %}

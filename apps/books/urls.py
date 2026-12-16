@@ -6,6 +6,11 @@ app_name = 'books'
 
 urlpatterns = [
     path('', views.index, name='index'),
+    path('payments/webhook/', views.payment_webhook, name='payment_webhook'),
+    path('<slug:slug>/review/', views.review, name='review'),
+    path('<slug:slug>/review/<int:pk>/manage/', views.manage_review, name='review_manage'),
+    path('<slug:slug>/review/<int:pk>/reply/', views.reply, name='reply'),
+    path('<slug:slug>/reply/<int:pk>/manage/', views.manage_reply, name='reply_manage'),
     path('private/<path:name>', views.staff_file, name='staff_file'),
     path('order/<str:token>/', views.order_status, name='order'),
     path('<slug:slug>/buy/', views.buy, name='buy'),

@@ -1,5 +1,6 @@
 {% if num_pages > 1 %}
-<nav class="pgn" aria-label="{{ label }}">
+<nav class="pgn" aria-label="{{ label }}" data-pagination data-target-id="{{ anchor }}">
+  <p class="pgn-status" role="status" aria-live="polite" hidden></p>
   <p class="pgn-info">Showing <b>{{ start }}&ndash;{{ end }}</b> of <b>{{ total }}</b></p>
   <div class="pgn-bar">
     {% if prev_url %}<a class="pgn-btn pgn-prev" href="{{ prev_url }}" rel="prev"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Previous</span></a>
@@ -7,7 +8,7 @@
     <ol class="pgn-pages">
       {% for it in items %}<li>{% if it.gap %}<span class="pgn-gap" aria-hidden="true">&hellip;</span>{% elif it.current %}<span class="pgn-page is-current" aria-current="page">{{ it.n }}</span>{% else %}<a class="pgn-page" href="{{ it.url }}" aria-label="Page {{ it.n }}">{{ it.n }}</a>{% endif %}</li>{% endfor %}
     </ol>
-    <span class="pgn-compact" aria-hidden="true">Page {{ number }} of {{ num_pages }}</span>
+    <span class="pgn-compact" aria-label="Page {{ number }} of {{ num_pages }}">Page {{ number }} of {{ num_pages }}</span>
     {% if next_url %}<a class="pgn-btn pgn-next" href="{{ next_url }}" rel="next"><span>Next</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5 13 10l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
     {% else %}<span class="pgn-btn pgn-next is-disabled" aria-disabled="true"><span>Next</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5 13 10l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>{% endif %}
   </div>

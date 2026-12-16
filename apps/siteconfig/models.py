@@ -51,6 +51,31 @@ class SiteSettings(models.Model):
     google_site_verification = models.CharField(max_length=100, blank=True)
     bing_site_verification = models.CharField(max_length=100, blank=True)
 
+    # Book payments (automatic approval)
+    payment_webhook_secret = models.CharField('Automatic approval secret', max_length=64, blank=True,
+                                              help_text='Leave empty to approve every receipt yourself. Set a long random word to let a payment notification (webhook) approve matching orders automatically.')
+
+    # Home page extras
+    show_github = models.BooleanField('Show GitHub activity on the home page', default=True)
+    show_testimonials = models.BooleanField('Show client testimonials on the home page', default=True)
+
+    # Booking
+    booking_enabled = models.BooleanField('Visitors can book a call', default=True)
+    booking_weekdays = models.CharField('Days you take calls', max_length=20, default='0,1,2,3,4')
+    booking_start_hour = models.PositiveSmallIntegerField('First call starts at (hour, 0-23)', default=10)
+    booking_end_hour = models.PositiveSmallIntegerField('Last call ends by (hour, 1-24)', default=18)
+    booking_slot_minutes = models.PositiveSmallIntegerField('Call length (minutes)', default=30)
+    booking_notice_hours = models.PositiveSmallIntegerField('Minimum notice (hours)', default=12)
+    booking_window_days = models.PositiveSmallIntegerField('How many days ahead visitors can book', default=21)
+    booking_note = models.CharField('Note shown on the booking page', max_length=200, blank=True,
+                                    default='Times are in Pakistan time (PKT). I confirm by email with a meeting link.')
+
+    # Project estimate
+    estimate_enabled = models.BooleanField('Visitors can get a project estimate', default=True)
+    estimate_currency = models.CharField('Currency symbol', max_length=8, default='$')
+    estimate_note = models.CharField('Note under the estimate', max_length=220, blank=True,
+                                     default='A rough range, not a quote. I confirm the final price after a short call.')
+
     # Files
     portrait = models.ImageField(upload_to='site/', blank=True, null=True,
                                  help_text='Transparent PNG/WebP cut-out works best. Leave empty to use the built-in portrait.')
@@ -95,6 +120,16 @@ class SiteSettings(models.Model):
     def whatsapp_url(self):
         digits = ''.join(ch for ch in (self.whatsapp or self.phone) if ch.isdigit())
         return f'https://wa.me/{digits}' if digits else ''
+
+    @property
+    def github_username(self):
+        from urllib.parse import urlparse
+        parts = [p for p in urlparse(self.github or '').path.split('/') if p]
+        return parts[0] if parts else ''
+
+    @property
+    def weekday_list(self):
+        return [int(x) for x in self.booking_weekdays.split(',') if x.strip().isdigit() and 0 <= int(x) <= 6]
 
     @property
     def sameas(self):

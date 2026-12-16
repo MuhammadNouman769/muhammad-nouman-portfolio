@@ -1,3 +1,4 @@
+
 <dialog class="hire-dialog" id="hire-dialog" aria-labelledby="hd-title">
   <form method="post" action="{% url 'contact:contact' %}" id="hire-form" novalidate>
     {% csrf_token %}
@@ -15,8 +16,8 @@
       <div class="hp" aria-hidden="true"><label>Leave empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
       <div class="hd-field"><input id="hd-name" name="name" placeholder=" " autocomplete="name" required><label for="hd-name">Your name</label></div>
       <div class="hd-field"><input id="hd-email" name="email" type="email" placeholder=" " autocomplete="email" required><label for="hd-email">Work email</label></div>
-      <div class="hd-field"><input id="hd-company" name="company" placeholder=" " autocomplete="organization"><label for="hd-company">Company <span class="opt">(optional)</span></label></div>
-      <div class="hd-field"><textarea id="hd-note" name="note" rows="2" placeholder=" "></textarea><label for="hd-note">What are you building? <span class="opt">(optional)</span></label></div>
+      <div class="hd-field"><input id="hd-company" name="company" placeholder=" " autocomplete="organization"><label for="hd-company">Company <span class="hd-optional">(optional)</span></label></div>
+      <div class="hd-field"><textarea id="hd-note" name="note" rows="2" placeholder=" "></textarea><label for="hd-note">What are you building? <span class="hd-optional">(optional)</span></label></div>
       <p class="form-error" id="hd-error" role="alert" hidden></p>
       <button class="btn btn-solid btn-lg send" type="submit"><span class="s-label">Send</span><span class="s-spin" aria-hidden="true"></span></button>
     </div>
