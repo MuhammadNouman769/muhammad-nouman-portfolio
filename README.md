@@ -1,157 +1,369 @@
-# Muhammad Nouman: portfolio (Django 5.2)
+# Muhammad Nouman — Portfolio
 
-A production-ready portfolio with a custom **dashboard** (visitor analytics, content management, inbox) in place of the Django admin.
+A production-focused personal portfolio and content-management system built with Django 5.2. It provides a public portfolio, a private dashboard, visitor analytics, email campaigns, bookings, estimates, book sales, and a local keyword chatbot.
 
-## What is inside
+## Highlights
 
-| Area | Details |
+- **Public portfolio** — home, about, experience, skills, services, projects/case studies, blog, books, testimonials, and contact pages
+- **Custom dashboard** — no separate admin UI for day-to-day work; manage content, visitors, messages, subscribers, orders, bookings, finance, and settings
+- **Portfolio CMS** — publish projects, skills, experience, services, education, blog posts, books, testimonials, and profile details
+- **Visitor analytics** — page views, referrer and UTM data, device/browser/OS details, country, IP handling, live activity, filters, and CSV exports
+- **Contact and lead capture** — validated contact form, honeypot protection, throttling, inbox replies, call bookings, and project estimates
+- **Search and API** — site-wide search, API playground, and public read-only API v1 endpoints
+- **Subscriber campaigns** — subscriber management, one-click unsubscribe, test emails, and automatic notification emails for new posts/case studies
+- **Book store** — book catalogue, reviews, PDFs, payments, download links, and payment webhook support
+- **SEO and sharing** — canonical URLs, Open Graph/Twitter metadata, JSON-LD, sitemap, robots.txt, privacy page, and custom error pages
+- **Responsive experience** — desktop and mobile layouts, light/dark themes, reduced-motion support, and an animated lamp-themed landing experience
+- **Production-ready delivery** — Docker, Gunicorn, WhiteNoise, nginx, systemd, and PythonAnywhere examples
+
+## Technology
+
+- Python 3.12+
+- Django 5.2
+- SQLite for the default setup; PostgreSQL supported through environment variables
+- Pillow for image handling
+- ReportLab for PDF reports
+- WhiteNoise for static assets
+- Gunicorn for WSGI serving
+- Docker and Docker Compose
+
+## Project structure
+
+```text
+core/           Django settings, root URLs, middleware-adjacent context and core views
+apps/           Django applications for the public site and dashboard features
+templates/      Shared and public templates
+static/         Source CSS, JavaScript, images, and web manifest
+staticfiles/    Generated collected static files
+media/          Uploaded public images and files
+private_media/  Private PDFs and payment receipts (not exposed through MEDIA_URL)
+deploy/         nginx, systemd, Gunicorn, and PythonAnywhere deployment helpers
+docker-compose.yml
+Dockerfile
+requirements.txt
+.env.example
+```
+
+## Main applications
+
+| Application | Purpose |
 | --- | --- |
-| Public site | Home, Work (filterable) with a detail page per project, About, Experience, Skills, Services, Contact, Privacy, custom 404/500. Light and dark theme. |
-| Lamp | Every banner has a pull-cord lamp. Pull it and light spreads from the shade to reveal the page; pull again and the page goes black. State is remembered across pages. Crawlers and no-JS visitors always get the lit page. |
-| Dashboard | `/dashboard/`: overview charts, live visitors, visitor log with filters and CSV export, projects / skills / experience / services / education / about text / site settings, drag-to-reorder, publish and feature toggles, inbox (read, star, reply, delete), password change. |
-| Analytics | Every page view is recorded (page, referrer, UTM, device, browser, OS, country, IP). Bots are flagged and excluded from charts. Staff visits are not counted. |
-| SEO | Unique title and description per page, canonical URLs, Open Graph and Twitter cards, JSON-LD (Person, WebSite, CreativeWork, BreadcrumbList, ItemList), `sitemap.xml`, `robots.txt`, search-readiness checklist in Site settings. |
-| Security | Secure cookies and HSTS when `DEBUG=False`, CSRF, login throttling, honeypot and rate limit on the contact form, dashboard at a configurable URL, Django admin off by default, uploads limited to 5 MB. |
-| Deploy | `Dockerfile`, `docker-compose.yml`, gunicorn config, nginx and systemd examples in `deploy/`. |
+| `home`, `about`, `experience`, `skills`, `services` | Public profile and résumé sections |
+| `projects`, `blog`, `books` | Case studies, articles, and digital book catalogue |
+| `testimonials`, `booking`, `estimator` | Social proof, call scheduling, and project pricing requests |
+| `contact`, `subscribers`, `chatbot` | Lead capture, newsletter subscribers, and local keyword support |
+| `analytics`, `dashboard` | Visitor tracking and private content operations |
+| `sitesearch`, `playground` | Search and public API documentation/playground |
+| `finance` | Dashboard income and expense tracking |
+| `siteconfig` | Editable profile and website settings |
 
-## Run it locally
+## Public routes
+
+| Route | Feature |
+| --- | --- |
+| `/` | Portfolio home page |
+| `/about/` | About page |
+| `/experience/` | Work experience |
+| `/projects/` | Project index and project detail pages |
+| `/blog/` | Blog index and article pages |
+| `/books/` | Books, book reviews, purchases, and downloads |
+| `/services/` | Services |
+| `/skills/` | Skills and tools |
+| `/contact/` | Contact form |
+| `/book-a-call/` | Call booking |
+| `/estimate/` | Project estimator |
+| `/playground/` | API playground |
+| `/api/v1/` | Public read-only API |
+| `/search/` | Search results |
+| `/privacy/` | Privacy page |
+| `/health/` | Health check endpoint |
+| `/sitemap.xml`, `/robots.txt` | SEO endpoints |
+
+The dashboard URL defaults to `/dashboard/` and can be changed with `DASHBOARD_URL`.
+
+## Local setup
+
+### 1. Create an environment
 
 ```bash
-python -m venv venv
-source venv/bin/activate            # Windows: venv\Scripts\activate
+python3.12 -m venv venv
+source venv/bin/activate
+python -m pip install --upgrade pip
 pip install -r requirements.txt
+```
 
-python manage.py migrate            # upgrades your existing db.sqlite3 and keeps all data
+On Windows PowerShell:
+
+```powershell
+py -3.12 -m venv venv
+venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+### 2. Configure environment variables
+
+Copy the example file:
+
+```bash
+cp .env.example .env
+```
+
+Set at least `SECRET_KEY`, `ALLOWED_HOSTS`, `SITE_URL`, and `CSRF_TRUSTED_ORIGINS`. For local development, `DEBUG=True` and `SECURE_SSL_REDIRECT=False` are normally suitable.
+
+Generate a Django secret key:
+
+```bash
+python -c "from django.core.management.utils import get_random_secret_key as g; print(g())"
+```
+
+A complete list of supported settings is available in [.env.example](.env.example).
+
+### 3. Initialize the database
+
+For an existing SQLite database:
+
+```bash
+python manage.py migrate
 python manage.py runserver
 ```
 
-Open http://127.0.0.1:8000/ and sign in at http://127.0.0.1:8000/dashboard/ with your existing superuser.
-Starting from an empty database instead? Run `python manage.py seed_data` and `python manage.py createsuperuser`.
+For a new database:
 
-Run the tests: `python manage.py test apps`
+```bash
+python manage.py migrate
+python manage.py seed_data
+python manage.py createsuperuser
+python manage.py runserver
+```
 
-## Go live (VPS with nginx)
+Open:
 
-1. Copy `.env.example` to `.env` and fill in `SECRET_KEY`, `ALLOWED_HOSTS`, `SITE_URL` (https), `CSRF_TRUSTED_ORIGINS`. Keep `DEBUG=False`.
-2. `pip install -r requirements.txt && python manage.py migrate && python manage.py collectstatic --noinput`
-3. Run gunicorn with `deploy/portfolio.service`, put `deploy/nginx.conf` in front, then `certbot --nginx -d yourdomain.com`.
-4. In the dashboard open **Site settings**: fill the SEO fields, upload a 1200x630 share image, then follow the *Search readiness* list. Submit `https://yourdomain.com/sitemap.xml` in Google Search Console.
-5. Optional: schedule `python manage.py prune_analytics` weekly to enforce `ANALYTICS_RETENTION_DAYS`.
+- Site: http://127.0.0.1:8000/
+- Dashboard: http://127.0.0.1:8000/dashboard/
+- Health: http://127.0.0.1:8000/health/
 
-Docker: `docker compose up -d --build`.
+## Environment settings
 
-## Daily use
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `DEBUG` | Django debug mode | `False` |
+| `SECRET_KEY` | Django signing key | Required in production |
+| `ALLOWED_HOSTS` | Comma-separated allowed hosts | `127.0.0.1,localhost` |
+| `SITE_URL` | Public origin, no trailing slash | `http://127.0.0.1:8000` |
+| `CSRF_TRUSTED_ORIGINS` | HTTPS origins allowed for CSRF | Derived from `SITE_URL` |
+| `DASHBOARD_URL` | Hidden/custom dashboard path | `dashboard/` |
+| `ENABLE_DJANGO_ADMIN` | Expose Django admin | `False` |
+| `DJANGO_ADMIN_URL` | Django admin path | `django-admin/` |
+| `DB_ENGINE` | Django database backend | `django.db.backends.sqlite3` |
+| `DB_NAME` | SQLite file or database name | `db.sqlite3` |
+| `BEHIND_PROXY` | Trust reverse-proxy headers | `False` |
+| `ANALYTICS_ENABLED` | Enable visitor tracking | `True` |
+| `ANALYTICS_USE_COOKIE` | Use the anonymous visitor cookie | `True` |
+| `ANALYTICS_ANONYMIZE_IP` | Store truncated IP addresses | `False` |
+| `ANALYTICS_RETENTION_DAYS` | Default analytics retention period | `400` |
 
-* **Add a project**: Dashboard → Projects → Add project. Fill title and summary, add tech tags and capabilities, upload a cover. Untick *Published* to keep it hidden.
-* **Reorder**: drag the handle on any list (projects, skills, experience, services, education).
-* **Change hero text, contact details, social links, portrait, résumé PDF, lamp default**: Dashboard → Site settings. Changes are live instantly.
-* **Lamp default**: *Lamp starts switched on* in Site settings. Off (default) means first-time visitors see a dark page and pull the cord. Their choice is remembered only for that visit, so every new visit starts dark.
-* **Hide the dashboard URL**: set `DASHBOARD_URL=my-secret-path/` in `.env`.
+When using PostgreSQL, set `DB_ENGINE=django.db.backends.postgresql` plus `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, and `DB_PORT`.
 
-## Privacy note
+## Email and campaign setup
 
-Analytics stores IP addresses and a first-party cookie (`nv_id`). Set `ANALYTICS_ANONYMIZE_IP=True` to truncate IPs, or `ANALYTICS_USE_COOKIE=False` for cookie-less counting. The `/privacy/` page already describes this; edit `templates/privacy.html` if you change behaviour.
+SMTP is optional. With no SMTP host, Django uses the console email backend, which prints outgoing email in the server process.
 
-## Notes
+```dotenv
+EMAIL_HOST=smtp.gmail.com
+EMAIL_PORT=587
+EMAIL_HOST_USER=you@gmail.com
+EMAIL_HOST_PASSWORD=<app-password>
+DEFAULT_FROM_EMAIL=Muhammad Nouman <you@gmail.com>
+EMAIL_USE_TLS=True
+```
 
-* Fonts load from Google Fonts. To self-host, download Bricolage Grotesque and JetBrains Mono (woff2) into `static/fonts/` and replace the `<link>` in `templates/base.html` and `templates/dashboard/base.html`.
-* Country detection works automatically behind Cloudflare (`CF-IPCountry`). Otherwise add a MaxMind GeoLite2 folder to `GEOIP_PATH` and `pip install geoip2`.
-* Two small data fixes ship as migrations: stray "Date range:" and "Headline:" prefixes in the existing database content are removed.
+The dashboard supports test emails, subscriber campaigns, and campaign unsubscribe links.
 
-## v4: hiring-focused edition
+## Analytics and privacy
 
-- **Home** is built for CEOs, HR and managers: lamp banner, "Remote / On-site / Contract" hire triptych, stacked case studies, how-I-work sequence, toolbox tabs, blog magazine, git-log experience, services. Every "Hire me" button opens a 30-second dialog that lands in the dashboard inbox (and your email).
-- **Lamp**: the page opens dark. Pull the chain (drag it down, tap it, or press Enter) to light the room. Real pendulum swing, synthesised click sound, warm-up flicker. State is remembered; search crawlers always see the lit page. Set `lamp_default_on` in Site settings to start lit.
-- **Case studies** are Projects with "case study" ticked (challenge, solution, metrics, architecture flow). **Blog** is under Dashboard > Blog posts (Markdown). Sample articles and case studies were written from your résumé: review them and replace any wording that is not exactly true for you (`python manage.py seed_blog`, `seed_projects` only fill empty content).
-- **Mobile** (under 900px) switches to an app layout: bottom tab bar with a centre Hire button, "More" bottom sheet, swipe cards, safe-area padding.
-- Fonts load from Google Fonts at runtime; your server needs outbound internet for that (or self-host the two families).
+Visitor middleware records pages, referrers, UTM parameters, browser/device/OS information, country, and IP-derived data. Staff visits are excluded by default. Bots are marked separately and excluded from normal charts.
 
-- **Dashboard motion**: animated sign-in screen (aurora, particles, glowing card, show/hide password), staggered sidebar, count-up KPIs, charts that draw in, growing bars, spotlight cards and animated tables/toasts. Files: `static/dashboard/fx.css`, `fx.js`. All of it switches off under reduced-motion.
+Privacy controls:
 
-## Local test, then deploy
+- `ANALYTICS_USE_COOKIE=False` disables the anonymous visitor cookie
+- `ANALYTICS_ANONYMIZE_IP=True` stores truncated IP addresses
+- `python manage.py prune_analytics` removes old analytics records
 
-Local (Windows PowerShell):
-    python -m venv venv ; venv\Scripts\activate
-    pip install -r requirements.txt
-    python manage.py migrate
-    python manage.py runserver        # DEBUG=True in .env for local
+The retention period can be configured through `ANALYTICS_RETENTION_DAYS` or the management command's `--days` argument.
 
-If you test with DEBUG=False, either run `python manage.py collectstatic --noinput`
-first or just run as-is: the site falls back to plain static storage when no
-manifest exists (no more "Missing staticfiles manifest entry").
+## Content seeding
 
-PythonAnywhere (from the repo):
-    git clone https://github.com/MuhammadNouman769/noumanportfolio.git
-    cd noumanportfolio && git checkout redesign-v7   # or merge to main first
-    mkvirtualenv --python=python3.12 nouman && pip install -r requirements.txt
-    create .env (SECRET_KEY, DEBUG=False, ALLOWED_HOSTS=<you>.pythonanywhere.com)
-    python manage.py migrate && python manage.py collectstatic --noinput
-    Web tab: set source dir + virtualenv, WSGI -> core.wsgi,
-             Static: /static/ -> <repo>/staticfiles , /media/ -> <repo>/media
-    Reload.
+Seed commands are intended for local setup or demo environments:
 
-## Portfolio chatbot and email subscribers
+```bash
+python manage.py seed_data       # base profile and initial content
+python manage.py seed_projects   # sample/resume projects
+python manage.py seed_blog       # sample blog posts
+python manage.py seed_books      # sample books
+python manage.py seed_features   # features such as testimonials and booking/estimate options
+python manage.py seed_dummy      # larger design and QA dataset
+```
 
-The bottom-left robot answers English questions using public portfolio content (projects, published articles,
-skills, experience, services, and profile details). It uses lightweight local keyword retrieval over the
-existing database—no AI API, external service, or extra package is required. Answers include links to relevant
-pages; if the site content does not cover a question, the bot says so instead of inventing an answer.
-Knowledge is cached for up to one minute. After answering questions, the same robot can also collect a name
-and email for updates. When you publish a new blog post or a case study, every active subscriber gets a designed email card automatically (once per item).
-Dashboard > Subscribers lists people, lets you pause/remove them, send a custom update (with a "send me a test"
-button) and shows recent campaigns. Every email has a one-click unsubscribe link.
+Some seed commands support `--remove` or `--force`; inspect `python manage.py help <command>` before running them against existing data.
 
-Emails need SMTP in `.env`, otherwise they only print in the console. Gmail example (use an App Password):
+Do not run demo seed commands on a live database unless you reviewed and accept the imported content.
 
-    EMAIL_HOST=smtp.gmail.com
-    EMAIL_PORT=587
-    EMAIL_HOST_USER=you@gmail.com
-    EMAIL_HOST_PASSWORD=<16-character app password>
-    DEFAULT_FROM_EMAIL=Muhammad Nouman <you@gmail.com>
+## Tests
 
-After pulling: `python manage.py migrate` (new tables) then `collectstatic` and reload.
+Run the Django test suite:
 
-## Dummy data for design and QA
+```bash
+python manage.py test apps
+```
 
-    python manage.py seed_dummy            # adds 9 posts (15 total), 2 categories, 3 projects (15 total),
-                                           # 4 experience entries, 8 contact messages, 14 subscribers
-    python manage.py seed_dummy --remove   # deletes only what that command added
+Run all tests, including core tests:
 
-Dummy subscribers use `@example.com` and never receive emails. Seeding does not trigger announcement emails.
+```bash
+python manage.py test
+```
 
-## One-command update on PythonAnywhere
+Useful focused test commands:
 
-One-time setup (Bash console):
+```bash
+python manage.py test apps.blog
+python manage.py test apps.booking
+python manage.py test apps.books
+python manage.py test apps.chatbot
+python manage.py test apps.dashboard
+python manage.py test apps.estimator
+python manage.py test apps.playground
+```
 
-    chmod +x ~/muhammad-nouman-portfolio/deploy/pa_update.sh
-    echo "alias deploy='bash ~/muhammad-nouman-portfolio/deploy/pa_update.sh'" >> ~/.bashrc
-    source ~/.bashrc
+## Docker
 
-After that, every update is just:  `deploy`
-(it pulls, installs requirements, migrates, collects static files and reloads the site).
+Build and start the stack:
 
-## New features (v5)
+```bash
+cp .env.example .env
+# Edit .env before starting
+python manage.py migrate
+# Or let Docker perform migrations automatically:
+docker compose up -d --build
+```
 
-Everything below is managed from the dashboard. Deploy as usual (`git add -A`, commit, push, `deploy`), then run `python manage.py migrate` once.
+Docker Compose exposes the application on port `8000`, mounts `db.sqlite3` and `media/`, and uses `.env` for configuration.
 
-| Feature | Public page | Where you manage it |
-|---|---|---|
-| Client testimonials | Home page, "Kind words" | Content, Testimonials |
-| Call booking | `/book-a-call/` | Inbox, Call bookings. Days, hours and call length: Site settings, Call booking |
-| Project estimate | `/estimate/` | Content, Estimate options (prices). Requests: Inbox, Estimate requests |
-| Live demo and diagram | Case study page | Projects, "Live demo and diagram" |
-| API playground | `/playground/` (API at `/api/v1/`) | Nothing to manage, it reads your live content |
-| Search | Ctrl K or `/` on any page | Nothing to manage |
-| Light / dark mode | Button in the header | Nothing to manage |
-| GitHub live stats | Home page, "Open source" | Site settings, Social (GitHub link), Home page extras |
-| Blog extras | Article pages | Nothing to manage (copy button, reading progress, active contents link) |
-| Book reviews and ratings | Book page | Inbox, Book reviews (approve before they show) |
-| Automatic payment approval | `/books/payments/webhook/` | Site settings, Automatic payment approval |
+Manual container start:
 
-**Automatic payment approval.** Set a long secret in Site settings. Point an SMS-forwarder app or a payment provider at
-`https://your-site/books/payments/webhook/` with the header `X-Webhook-Secret: <your secret>` and a JSON body like
-`{"transaction_id": "ABC123456", "amount": 200}` or `{"message": "<the SMS text>"}`. When a buyer's Transaction ID and amount
-match, the order is approved and the buyer is emailed the download link. Unmatched notices are listed under Inbox, Payment notices.
-JazzCash and Easypaisa merchant APIs need your own merchant account; this endpoint is what they (or an SMS forwarder) call.
+```bash
+docker build -t noumanportfolio .
+docker run --env-file .env -p 8000:8000 \
+  -v "$PWD/db.sqlite3:/app/db.sqlite3" \
+  -v "$PWD/media:/app/media" \
+  noumanportfolio
+```
 
-Sample data for the new sections: `python manage.py seed_features` (remove with `--remove`).
+## Production deployment
+
+### Linux VPS with nginx
+
+1. Clone the project and install dependencies.
+2. Copy `.env.example` to `.env` and set a strong `SECRET_KEY`, real `ALLOWED_HOSTS`, HTTPS `SITE_URL`, and CSRF origins.
+3. Set `DEBUG=False` and `BEHIND_PROXY=True` when serving behind nginx or a CDN.
+4. Run migrations and collect static files:
+
+```bash
+python manage.py migrate
+python manage.py collectstatic --noinput
+```
+
+5. Configure Gunicorn using `deploy/gunicorn.conf.py`.
+6. Use `deploy/portfolio.service` for systemd.
+7. Use `deploy/nginx.conf` as the nginx base configuration.
+8. Enable HTTPS with your certificate provider (for example, Certbot).
+9. Submit `/sitemap.xml` to Google Search Console and complete dashboard SEO settings.
+
+Example command:
+
+```bash
+gunicorn core.wsgi:application -c deploy/gunicorn.conf.py
+```
+
+### PythonAnywhere
+
+The repository includes `deploy/pa_update.sh` for pull, dependency install, migration, static collection, and web-app reload.
+
+Typical first setup:
+
+```bash
+cd ~/muhammad-nouman-portfolio
+git pull origin main
+python manage.py migrate
+python manage.py collectstatic --noinput
+```
+
+Configure the PythonAnywhere Web tab with:
+
+- Source directory: repository directory
+- Virtual environment: project virtualenv
+- WSGI module: `core.wsgi`
+- Static URL `/static/`: repository `staticfiles/`
+- Media URL `/media/`: repository `media/`
+
+## Maintenance
+
+```bash
+python manage.py migrate
+python manage.py collectstatic --noinput
+python manage.py prune_analytics --days 400
+python manage.py check --deploy
+```
+
+Before production deployment, run:
+
+```bash
+python manage.py test
+python manage.py check --deploy
+python manage.py makemigrations --check --dry-run
+```
+
+## Payment webhook
+
+The books application exposes a webhook endpoint for payment-forwarding integrations:
+
+```text
+POST /books/payments/webhook/
+Header: X-Webhook-Secret: <your secret>
+```
+
+Example JSON using a transaction ID and amount:
+
+```json
+{"transaction_id":"ABC123456","amount":200}
+```
+
+Or SMS-style text:
+
+```json
+{"message":"Payment received: ABC123456, Rs. 200"}
+```
+
+Configure the webhook secret and automatic approval option in dashboard Site settings. The endpoint accepts only matching, valid payment notices and should be protected with a strong secret.
+
+## Chatbot
+
+The chatbot uses lightweight local keyword retrieval over published portfolio content. It requires no AI API or external package. Results are cached for a short period and responses include relevant internal links. It can also collect subscriber names and email addresses after answering questions.
+
+## Security notes
+
+- Keep `SECRET_KEY` private and unique per environment.
+- The Django admin is disabled by default.
+- The dashboard URL is configurable and should be kept private, but it is not a substitute for authentication.
+- Uploaded public files are limited in the application settings; private book PDFs and receipts remain outside `MEDIA_URL`.
+- Contact and booking endpoints include validation and abuse controls.
+- Production HTTPS settings are activated when `DEBUG=False` and `SITE_URL` uses HTTPS.
+- Never commit `.env`, database credentials, private media, or real analytics data.
+
+## Contributing
+
+1. Create a feature branch.
+2. Keep changes focused and Django-compatible.
+3. Add or update migrations for model changes.
+4. Add tests for new behavior.
+5. Run migrations, checks, and tests before opening a pull request.
