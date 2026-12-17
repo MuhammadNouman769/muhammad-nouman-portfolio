@@ -7,6 +7,7 @@ A production-focused personal portfolio and content-management system built with
 - **Public portfolio** — home, about, experience, skills, services, projects/case studies, blog, books, testimonials, and contact pages
 - **Custom dashboard** — no separate admin UI for day-to-day work; manage content, visitors, messages, subscribers, orders, bookings, finance, and settings
 - **Portfolio CMS** — publish projects, skills, experience, services, education, blog posts, books, testimonials, and profile details
+- **Community engagement** — asynchronous likes on projects, case studies, blog posts, books, book reviews and replies; comments and threaded replies on projects and articles
 - **Visitor analytics** — page views, referrer and UTM data, device/browser/OS details, country, IP handling, live activity, filters, and CSV exports
 - **Contact and lead capture** — validated contact form, honeypot protection, throttling, inbox replies, call bookings, and project estimates
 - **Search and API** — site-wide search, API playground, and public read-only API v1 endpoints
@@ -22,6 +23,7 @@ A production-focused personal portfolio and content-management system built with
 - Django 5.2
 - SQLite for the default setup; PostgreSQL supported through environment variables
 - Pillow for image handling
+- PyMuPDF for protected in-browser book previews
 - ReportLab for PDF reports
 - WhiteNoise for static assets
 - Gunicorn for WSGI serving

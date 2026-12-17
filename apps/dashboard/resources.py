@@ -11,6 +11,7 @@ from apps.books.models import Book, BookReview, PaymentNotice, ReviewReply
 from apps.estimator.models import EstimateOption, EstimateRequest
 from apps.testimonials.models import Testimonial
 from apps.experience.models import Experience
+from apps.engagement.models import Comment as EngagementComment
 from apps.projects.models import Project
 from apps.services.models import Service
 from apps.siteconfig.models import Banner, SiteSettings
@@ -163,6 +164,16 @@ RESOURCES = {r.key: r for r in [
                  ('Email', lambda o: o.email), ('Replied', lambda o: 'Yes' if o.handled else 'No')],
         fieldsets=[('Status', '', ['handled']), ('Visitor', '', ['name', 'email', 'phone', 'note']), ('What they picked', '', ['summary', 'low', 'high', 'days'])],
         toggles=['handled'], reorder=False,
+    ),
+    Resource(
+        key='engagement-comments', model=EngagementComment, form=f.EngagementCommentForm,
+        label='Site comment', plural='Site comments', icon='message', group='Inbox',
+        blurb='Comments and replies posted on projects and blog articles. Hide inappropriate comments or delete them.',
+        columns=[('On', lambda o: str(o.content_object) if o.content_object else 'Deleted content'),
+                 ('By', lambda o: o.name), ('Comment', lambda o: o.text[:90]),
+                 ('Visible', lambda o: 'Yes' if o.approved else 'Hidden')],
+        fieldsets=[('Visibility', 'Hide or show this comment on the public page.', ['approved'])],
+        toggles=['approved'], reorder=False,
     ),
     Resource(
         key='book-reviews', model=BookReview, form=f.BookReviewForm, label='Book review', plural='Book reviews', icon='book', group='Inbox',

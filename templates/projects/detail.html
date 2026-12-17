@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block title %}{{ project.short_title }} case study | {{ site.owner_name }}{% endblock %}
 {% block meta_description %}{{ project.summary|truncatechars:158 }}{% endblock %}
 {% block og_type %}article{% endblock %}
@@ -10,6 +11,7 @@
 {"@type":"CreativeWork","name":"{{ project.title|escapejs }}","description":"{{ project.summary|escapejs }}","url":"{{ SITE_URL }}{{ project.get_absolute_url }}","author":{"@id":"{{ SITE_URL }}/#person"},"dateModified":"{{ project.updated_at|date:'c' }}"{% if project.image %},"image":"{{ SITE_URL }}{{ project.image.url }}"{% endif %},"keywords":"{% for t in project.tags.all %}{{ t.name|escapejs }}{% if not forloop.last %}, {% endif %}{% endfor %}"},
 {"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"{{ SITE_URL }}/"},{"@type":"ListItem","position":2,"name":"Projects","item":"{{ SITE_URL }}/projects/"},{"@type":"ListItem","position":3,"name":"{{ project.short_title|escapejs }}"}]}]}</script>
 {% endblock %}
+{% block extra_js %}<script src="{% static 'js/engagement.js' %}?v=1" defer></script>{% endblock %}
 {% block content %}
 <article class="cs" style="--ac:{{ project.accent }}">
   <header class="cs-hero">
@@ -103,6 +105,10 @@
     <div><h2>Need something like this built?</h2><p>I can take it from requirements to a running, monitored deployment.</p></div>
     <button class="btn btn-amber btn-lg" type="button" data-hire>Hire me</button>
   </section>
+  <section class="wrap engagement-summary">
+    {% include 'engagement/_like_button.html' with target_type='project' target_id=project.pk like_count=project.like_count liked=project.liked_by_visitor %}
+  </section>
+  {% include 'engagement/_comments.html' with target_type='project' target_id=project.pk comments=comments comments_count=comments_count %}
 
   {% if related %}
   <section class="wrap block-sm">

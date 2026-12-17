@@ -10,6 +10,7 @@ from apps.books.models import Book, BookReview, BookVolume, PaymentNotice, Revie
 from apps.estimator.models import EstimateOption, EstimateRequest
 from apps.testimonials.models import Testimonial
 from apps.experience.models import Experience, ExperienceHighlight
+from apps.engagement.models import Comment as EngagementComment
 from apps.projects.models import Project, ProjectFeature, ProjectTag
 from apps.services.models import Service
 from apps.siteconfig.models import Banner, SiteSettings
@@ -97,6 +98,28 @@ class SiteSettingsForm(DashModelForm):
         model = SiteSettings
         exclude = ['updated_at']
         widgets = {'payment_details': forms.Textarea(attrs={'rows': 4}), 'hero_text': forms.Textarea(attrs={'rows': 4}), 'meta_description': forms.Textarea(attrs={'rows': 3})}
+
+
+class EngagementCommentForm(DashModelForm):
+    class Meta:
+        model = EngagementComment
+        fields = ['content_type', 'object_id', 'parent', 'name', 'text', 'approved']
+
+    def clean(self):
+        data = super().clean()
+        content_type = data.get('content_type')
+        object_id = data.get('object_id')
+        parent = data.get('parent')
+        model = content_type.model_class() if content_type else None
+        if model not in (Post, Project):
+            self.add_error('content_type', 'Choose a blog post or project.')
+        elif object_id and not model.objects.filter(pk=object_id).exists():
+            self.add_error('object_id', 'Choose an existing post or project.')
+        if parent:
+            if (parent.content_type_id != getattr(content_type, 'pk', None)
+                    or parent.object_id != object_id or parent.parent_id):
+                self.add_error('parent', 'Choose a top-level comment on the same content.')
+        return data
 
     clean_portrait = lambda self: self._check_upload('portrait')  # noqa: E731
     clean_og_image = lambda self: self._check_upload('og_image')  # noqa: E731

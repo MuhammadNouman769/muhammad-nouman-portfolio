@@ -1,0 +1,11 @@
+<form class="engagement-like" data-like-form method="post" action="{% url 'engagement:like' target_type target_id %}">
+  {% csrf_token %}
+  <button class="engagement-like-button{% if liked %} is-liked{% endif %}" type="submit"
+          aria-pressed="{{ liked|yesno:'true,false' }}" aria-label="{% if liked %}Unlike{% else %}Like{% endif %}"
+          data-like-button>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.7a5.5 5.5 0 0 0-7.8 0L12 5.8l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.4 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>
+    <span data-like-label>{% if liked %}Liked{% else %}Like{% endif %}</span>
+  </button>
+  <span class="engagement-like-count" aria-live="polite"><span data-like-count>{{ like_count }}</span><span class="engagement-like-count-label"> likes</span></span>
+  <span class="sr-only" data-like-feedback role="status" aria-live="polite"></span>
+</form>

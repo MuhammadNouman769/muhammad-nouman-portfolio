@@ -29,6 +29,9 @@
         <b data-summary-average>{{ book.rating_avg }}</b>
         <a href="#reviews">(<span data-summary-count>{{ book.rating_count }}</span> reviews)</a>
       </p>
+      <div class="engagement-summary engagement-summary-book">
+        {% include 'engagement/_like_button.html' with target_type='book' target_id=book.pk like_count=book.like_count liked=book.liked_by_visitor %}
+      </div>
       <p class="lede">{{ book.summary }}</p>
       <div class="bk-actions bk-actions-lg">
         {% if book.is_multi_volume %}
@@ -109,17 +112,20 @@
                data-reply-url="{% url 'books:reply' book.slug r.pk %}">
         <p class="rt-stars" role="img" aria-label="{{ r.rating }} / 5">{% include 'books/_stars.html' with n=r.rating %}</p>
         <div data-review-content>{% if r.text %}<p>{{ r.text }}</p>{% endif %}<small><b>{{ r.name }}</b> · {{ r.created_at|date:"j M Y" }}</small></div>
+        <div class="rv-engagement">{% include 'engagement/_like_button.html' with target_type='book-review' target_id=r.pk like_count=r.like_count liked=r.liked_by_visitor %}</div>
         {% if r.owner_reply %}<div class="rv-reply"><b>Author reply</b><p>{{ r.owner_reply }}</p></div>{% endif %}
         <div class="rv-owner-controls" data-review-controls hidden></div>
         <div class="rv-replies" data-replies>
           {% for item in r.replies.all %}
           <div class="rv-reply-item" data-reply-card data-reply-id="{{ item.pk }}" data-reply-name="{{ item.name }}" data-reply-text="{{ item.text }}" data-reply-manage-url="{% url 'books:reply_manage' book.slug item.pk %}" data-reply-is-review-author="{{ item.is_review_author|yesno:'true,false' }}">
             <p data-reply-text>{{ item.text }}</p><small><b data-reply-name>{{ item.name }}</b> · <span data-reply-date>{{ item.created_at|date:"j M Y" }}</span>{% if item.is_review_author %}<span class="rv-reviewer-badge">Reviewer</span>{% endif %}</small>
+            <div class="rv-engagement">{% include 'engagement/_like_button.html' with target_type='book-reply' target_id=item.pk like_count=item.like_count liked=item.liked_by_visitor %}</div>
             <div class="rv-owner-controls" data-reply-controls hidden></div>
             <div class="rv-thread-replies" data-thread-replies>
               {% for child in item.thread_replies.all %}
               <div class="rv-reply-item rv-thread-reply" data-reply-card data-reply-id="{{ child.pk }}" data-reply-name="{{ child.name }}" data-reply-text="{{ child.text }}" data-reply-manage-url="{% url 'books:reply_manage' book.slug child.pk %}" data-reply-is-review-author="{{ child.is_review_author|yesno:'true,false' }}">
                 <p data-reply-text>{{ child.text }}</p><small><b data-reply-name>{{ child.name }}</b> · <span data-reply-date>{{ child.created_at|date:"j M Y" }}</span>{% if child.is_review_author %}<span class="rv-reviewer-badge">Reviewer</span>{% endif %}</small>
+                <div class="rv-engagement">{% include 'engagement/_like_button.html' with target_type='book-reply' target_id=child.pk like_count=child.like_count liked=child.liked_by_visitor %}</div>
                 <div class="rv-owner-controls" data-reply-controls hidden></div>
               </div>
               {% endfor %}
@@ -156,5 +162,6 @@
 </section>
 {% endblock %}
 {% block extra_js %}
+<script src="{% static 'js/engagement.js' %}?v=1" defer></script>
 <script src="{% static 'js/books.js' %}?v=2" defer></script>
 {% endblock %}

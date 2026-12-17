@@ -14,6 +14,7 @@ from django.db.models import Avg, Count, F, Prefetch, Q
 from django.contrib import messages
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.utils import timezone
@@ -24,6 +25,7 @@ from django.views.decorators.http import require_POST
 from django.conf import settings
 
 from apps.analytics.utils import anonymize_ip, client_ip, country_and_city, parse_ua, referrer_domain
+from apps.engagement.views import attach_reactions
 
 from apps.siteconfig.models import SiteSettings
 
@@ -89,9 +91,17 @@ def detail(request, slug):
         Prefetch('replies', queryset=visible_replies.filter(parent_reply__isnull=True)))
     book = Book.objects.prefetch_related(
         Prefetch('reviews', queryset=visible_reviews)).get(pk=book.pk)
+    reviews = book.approved_reviews[:20]
+    reply_objects = [
+        reply
+        for review in reviews
+        for comment in review.replies.all()
+        for reply in (comment, *comment.thread_replies.all())
+    ]
+    attach_reactions(request, [book, *reviews, *reply_objects])
     return render(request, 'books/detail.html', {
         'book': book, 'others': others, 'is_preview': not book.published, 'review_form': ReviewForm(),
-        'reviews': book.approved_reviews[:20],
+        'reviews': reviews,
     })
 
 
@@ -265,7 +275,7 @@ def review(request, slug):
             send_mail(f'New book review: {book.title}', f'{r.name} rated it {r.rating}/5.\n\n{r.text}\n\nManage it in the dashboard under Book reviews.', None, [email], fail_silently=True)
         response_data = {
             'ok': True,
-            'review': _review_json(r),
+            'review': _review_json(r, request),
             'manage_token': token,
             'manage_url': f'{book.get_absolute_url()}#manage-review-{r.pk}-{token}',
         }
@@ -289,12 +299,26 @@ def _manage_token_hash(token):
     return hashlib.sha256(token.encode('utf-8')).hexdigest()
 
 
+def _like_button_html(request, target_type, obj):
+    attach_reactions(request, [obj])
+    return render_to_string(
+        'engagement/_like_button.html',
+        {
+            'target_type': target_type,
+            'target_id': obj.pk,
+            'like_count': obj.like_count,
+            'liked': obj.liked_by_visitor,
+        },
+        request=request,
+    )
+
+
 def _owns_content(obj, token):
     return bool(token and obj.manage_token_hash and hmac.compare_digest(
         obj.manage_token_hash, _manage_token_hash(token)))
 
 
-def _review_json(review):
+def _review_json(review, request):
     return {
         'id': review.pk,
         'name': review.name,
@@ -305,7 +329,8 @@ def _review_json(review):
         'manage_endpoint': reverse('books:review_manage', args=[review.book.slug, review.pk]),
         'reply_endpoint': reverse('books:reply', args=[review.book.slug, review.pk]),
         'owner_reply': review.owner_reply,
-        'replies': [_reply_json(reply) for reply in review.replies.all()
+        'like_html': _like_button_html(request, 'book-review', review),
+        'replies': [_reply_json(reply, request) for reply in review.replies.all()
                     if reply.approved and reply.parent_reply_id is None],
     }
 
@@ -321,7 +346,7 @@ def _review_summary(book):
     }
 
 
-def _reply_json(reply):
+def _reply_json(reply, request):
     return {
         'id': reply.pk,
         'parent_id': reply.parent_reply_id,
@@ -329,8 +354,9 @@ def _reply_json(reply):
         'text': reply.text,
         'is_review_author': reply.is_review_author,
         'date': timezone.localtime(reply.created_at).strftime('%d %b %Y'),
+        'like_html': _like_button_html(request, 'book-reply', reply),
         'manage_endpoint': reverse('books:reply_manage', args=[reply.review.book.slug, reply.pk]),
-        'thread_replies': [_reply_json(item) for item in reply.thread_replies.all() if item.approved]
+        'thread_replies': [_reply_json(item, request) for item in reply.thread_replies.all() if item.approved]
         if reply.parent_reply_id is None else [],
     }
 
@@ -351,7 +377,7 @@ def manage_review(request, slug, pk):
     if not form.is_valid():
         return JsonResponse({'ok': False, 'errors': form.errors.get_json_data()}, status=400)
     form.save()
-    return JsonResponse({'ok': True, 'review': _review_json(review), **_review_summary(book)})
+    return JsonResponse({'ok': True, 'review': _review_json(review, request), **_review_summary(book)})
 
 
 @require_POST
@@ -384,7 +410,7 @@ def reply(request, slug, pk):
     item.save()
     return JsonResponse({
         'ok': True,
-        'reply': _reply_json(item),
+        'reply': _reply_json(item, request),
         'manage_token': token,
         'manage_url': f'{book.get_absolute_url()}#manage-reply-{item.pk}-{token}',
     }, status=201)
@@ -406,7 +432,7 @@ def manage_reply(request, slug, pk):
     if not form.is_valid():
         return JsonResponse({'ok': False, 'errors': form.errors.get_json_data()}, status=400)
     form.save()
-    return JsonResponse({'ok': True, 'reply': _reply_json(item)})
+    return JsonResponse({'ok': True, 'reply': _reply_json(item, request)})
 
 
 # ---------------------------------------------------------------- automatic payment approval

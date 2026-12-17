@@ -341,6 +341,12 @@
       meta.appendChild(badge);
     }
     item.appendChild(meta);
+    if (reply.like_html) {
+      var likes = document.createElement('div');
+      likes.className = 'rv-engagement';
+      likes.innerHTML = reply.like_html;
+      item.appendChild(likes);
+    }
     var controls = document.createElement('div');
     controls.className = 'rv-owner-controls';
     controls.dataset.replyControls = '';
@@ -481,6 +487,12 @@
     }
     appendMeta(content, review.name, review.date);
     item.appendChild(content);
+    if (review.like_html) {
+      var likes = document.createElement('div');
+      likes.className = 'rv-engagement';
+      likes.innerHTML = review.like_html;
+      item.appendChild(likes);
+    }
     var controls = document.createElement('div');
     controls.className = 'rv-owner-controls';
     controls.dataset.reviewControls = '';

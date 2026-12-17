@@ -3,6 +3,8 @@ from django.db import models
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, render
 
+from apps.engagement.views import comment_context
+
 from .models import Project
 
 
@@ -107,9 +109,11 @@ def detail(request, slug):
     next_p = items[idx + 1] if idx < len(items) - 1 else None
     tag_names = [t.name for t in project.tags.all()] # type: ignore
     related = list(_published().exclude(pk=project.pk).filter(models.Q(tags__name__in=tag_names) | models.Q(kind=project.kind, case_study=True)).distinct()[:2])
-    return render(request, 'projects/detail.html', {
+    context = {
         'project': project,
         'related': related,
         'prev_project': dict(slug=prev_p[0], title=prev_p[1].split(' — ')[0]) if prev_p else None,
         'next_project': dict(slug=next_p[0], title=next_p[1].split(' — ')[0]) if next_p else None,
-    })
+        **comment_context(request, project),
+    }
+    return render(request, 'projects/detail.html', context)
