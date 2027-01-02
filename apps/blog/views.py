@@ -6,6 +6,8 @@ from django.utils.html import escape
 from django.utils.http import http_date
 from django.core.paginator import Paginator
 
+from apps.engagement.views import comment_context
+
 from .models import Category, Post
 
 
@@ -51,10 +53,12 @@ def detail(request, slug):
         related += list(extra)
     prev_post = pub.filter(published_at__lt=post.published_at).order_by('-published_at').first()
     next_post = pub.filter(published_at__gt=post.published_at).order_by('published_at').first()
-    return render(request, 'blog/detail.html', {
+    context = {
         'post': post, 'related': related, 'prev_post': prev_post, 'next_post': next_post,
         'is_preview': not post.published,
-    })
+        **comment_context(request, post),
+    }
+    return render(request, 'blog/detail.html', context)
 
 
 def feed(request):

@@ -1,0 +1,22 @@
+<article class="discussion-comment{% if is_reply %} is-reply{% endif %}" id="comment-{{ comment.pk }}"
+         data-comment-id="{{ comment.pk }}">
+  <div class="discussion-avatar" aria-hidden="true">{{ comment.name|first|upper }}</div>
+  <div class="discussion-content">
+    <div class="discussion-bubble">
+      <b class="discussion-name">{{ comment.name }}</b>
+      <p class="discussion-text">{{ comment.text }}</p>
+    </div>
+    <div class="discussion-actions">
+      {% include 'engagement/_like_button.html' with target_type='comment' target_id=comment.pk like_count=comment.like_count liked=comment.liked_by_visitor %}
+      <small>{{ comment.created_at|date:"j M Y" }}</small>
+      {% if not is_reply %}<button class="discussion-reply" type="button" data-comment-reply="{{ comment.pk }}">Reply</button>{% endif %}
+    </div>
+    {% if not is_reply and comment.replies.all %}
+    <div class="discussion-replies">
+      {% for reply in comment.replies.all %}
+        {% include 'engagement/_comment.html' with comment=reply is_reply=True %}
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</article>

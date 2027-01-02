@@ -68,6 +68,7 @@ INSTALLED_APPS = [
     'apps.sitesearch',
     'apps.subscribers',
     'apps.chatbot',
+    'apps.engagement',
     'apps.analytics',
     'apps.finance',
     'apps.dashboard',

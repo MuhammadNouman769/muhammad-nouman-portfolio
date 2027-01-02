@@ -1,0 +1,72 @@
+.engagement-summary { display: flex; justify-content: flex-start; padding-block: 18px; }
+.engagement-summary-book { padding: 8px 0 0; }
+.engagement-like { display: inline-flex; align-items: center; gap: 9px; margin: 0; }
+.engagement-like-button {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 6px 11px;
+  color: var(--ink-2); background: var(--surface); border: 1px solid var(--line);
+  border-radius: 999px; font: inherit; font-size: .86rem; font-weight: 700; line-height: 1.2; cursor: pointer;
+  transition: color .18s ease, background .18s ease, border-color .18s ease, transform .18s ease;
+}
+.engagement-like-button svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.engagement-like-button:hover { color: #d9305c; border-color: #efb4c3; background: #fff6f8; }
+.engagement-like-button.is-liked { color: #d9305c; border-color: #f3c1cd; background: #fff4f7; }
+.engagement-like-button.is-liked svg { fill: currentColor; }
+.engagement-like-button:disabled { opacity: .6; cursor: wait; }
+.engagement-like-count { color: var(--muted); font-size: .82rem; font-variant-numeric: tabular-nums; }
+.engagement-like-count-label { margin-left: 3px; }
+.engagement-summary > .engagement-like { padding: 8px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; box-shadow: 0 6px 22px rgba(20, 32, 46, .06); }
+.rv-engagement { margin-top: 8px; }
+.rv-engagement .engagement-like-button { min-height: 28px; padding: 3px 8px; border: 0; background: transparent; font-size: .78rem; }
+.rv-engagement .engagement-like-button svg { width: 15px; height: 15px; }
+
+.discussion { padding-block: clamp(32px, 5vw, 64px); }
+.discussion-heading { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 22px; }
+.discussion-heading h2 { margin: 5px 0 0; font-size: clamp(1.5rem, 3vw, 2rem); }
+.discussion-heading h2 span { display: inline-grid; min-width: 28px; height: 28px; margin-left: 4px; place-items: center; border-radius: 50%; color: var(--muted); background: var(--bg-tint); font-size: .76rem; font-weight: 700; line-height: 1; vertical-align: middle; }
+.discussion-heading > p { max-width: 26em; margin: 0; color: var(--muted); font-size: .92rem; }
+.discussion-list { display: grid; gap: 18px; max-width: 820px; }
+.discussion-empty { margin: 0; padding: 22px; color: var(--muted); background: var(--surface); border: 1px dashed var(--line-strong); border-radius: 14px; text-align: center; }
+.discussion-comment { display: flex; align-items: flex-start; gap: 12px; }
+.discussion-avatar { display: grid; flex: 0 0 38px; width: 38px; height: 38px; place-items: center; border: 1px solid var(--line); border-radius: 50%; color: var(--accent); background: var(--accent-soft); font-size: .92rem; font-weight: 800; }
+.discussion-content { min-width: 0; flex: 1; }
+.discussion-bubble { width: fit-content; max-width: min(100%, 680px); padding: 11px 15px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 4px 16px 16px; box-shadow: 0 5px 18px rgba(20, 32, 46, .035); }
+.discussion-name { color: var(--ink); font-size: .9rem; }
+.discussion-text { margin: 4px 0 0; color: var(--ink-2); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.discussion-actions { display: flex; align-items: center; gap: 12px; padding: 5px 10px 0; color: var(--muted); }
+.discussion-actions small { font-size: .73rem; }
+.discussion-actions .engagement-like { flex-direction: row-reverse; gap: 4px; }
+.discussion-actions .engagement-like-button { min-height: 22px; padding: 2px 3px; border: 0; background: transparent; font-size: .75rem; }
+.discussion-actions .engagement-like-button svg { display: none; }
+.discussion-actions .engagement-like-count-label { display: none; }
+.discussion-actions .engagement-like-count { font-size: .74rem; }
+.discussion-reply { padding: 0; border: 0; color: var(--ink-2); background: transparent; font: inherit; font-size: .75rem; font-weight: 700; cursor: pointer; }
+.discussion-reply:hover { color: var(--accent); text-decoration: underline; }
+.discussion-replies { display: grid; gap: 12px; margin: 14px 0 0 8px; padding-left: 18px; border-left: 2px solid var(--line); }
+.discussion-comment.is-reply .discussion-avatar { flex-basis: 30px; width: 30px; height: 30px; font-size: .8rem; }
+.discussion-comment.is-reply .discussion-bubble { background: color-mix(in srgb, var(--surface) 88%, var(--accent-soft)); }
+.discussion-form { display: grid; gap: 12px; max-width: 820px; margin-top: 26px; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: 14px; box-shadow: 0 14px 34px rgba(20, 32, 46, .06); }
+.discussion-form-top { display: flex; align-items: center; gap: 11px; }
+.discussion-form-top label { display: grid; flex: 1; gap: 5px; color: var(--muted); font-size: .77rem; font-weight: 700; }
+.discussion-form input[name="name"], .discussion-form textarea { width: 100%; padding: 11px 13px; color: var(--ink); background: var(--bg); border: 1px solid var(--line-strong); border-radius: 10px; font: inherit; }
+.discussion-form textarea { min-height: 88px; resize: vertical; }
+.discussion-form input:focus, .discussion-form textarea:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+.discussion-form-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.discussion-replying { margin: 0; color: var(--accent); font-size: .84rem; font-weight: 700; }
+.discussion-feedback { margin: 0; color: var(--accent); font-size: .86rem; }
+.discussion-feedback.is-error { color: #b42318; }
+.engagement-like [data-like-feedback].is-error { color: #b42318; }
+
+.bk-green .discussion-form, .bk-green .discussion-empty { background: var(--bk-surface); border-color: var(--bk-line); }
+.bk-green .discussion-form { border-top-color: var(--bk-accent); }
+.bk-green .discussion-form input[name="name"], .bk-green .discussion-form textarea { background: #fff; border-color: var(--bk-line-strong); }
+
+@media (max-width: 640px) {
+  .discussion-heading { align-items: flex-start; flex-direction: column; gap: 7px; }
+  .discussion-form { padding: 15px; }
+  .discussion-replies { margin-left: 0; padding-left: 12px; }
+  .engagement-summary { padding-block: 12px; }
+  .engagement-like-button { min-height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .engagement-like-button { transition: none; }
+}

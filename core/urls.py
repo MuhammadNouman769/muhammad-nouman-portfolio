@@ -24,6 +24,7 @@ urlpatterns = [
     path('contact/', include('apps.contact.urls')),
     path('subscribe/', include('apps.subscribers.urls')),
     path('chatbot/', include('apps.chatbot.urls')),
+    path('engagement/', include('apps.engagement.urls')),
     path('book-a-call/', include('apps.booking.urls')),
     path('estimate/', include('apps.estimator.urls')),
     path('playground/', include('apps.playground.urls')),

@@ -56,11 +56,17 @@ class BlogViewTests(TestCase):
         self.assertEqual(Category.objects.count(), 4)
 
     def test_index_and_filter(self):
+        for i in range(4):
+            Post.objects.create(
+                title=f'Additional post {i}',
+                excerpt='A short excerpt.',
+                body='A short body.',
+            )
         r = self.client.get(reverse('blog:index'))
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(len(r.context['posts']), 3)
-        self.assertEqual(r.context['page'].paginator.per_page, 3)
-        self.assertEqual(len(self.client.get(reverse('blog:index'), {'page': 2}).context['posts']), 3)
+        self.assertEqual(len(r.context['posts']), 9)
+        self.assertEqual(r.context['page'].paginator.per_page, 9)
+        self.assertEqual(len(self.client.get(reverse('blog:index'), {'page': 2}).context['posts']), 1)
         self.assertTrue(r.context['featured'].featured)
         r = self.client.get(reverse('blog:index'), {'c': 'devops'})
         self.assertEqual(r.context['active_category'].slug, 'devops')

@@ -81,7 +81,7 @@
 {"@type":"BlogPosting","headline":"{{ post.title|escapejs }}","description":"{{ post.description|escapejs }}","datePublished":"{{ post.published_at|date:'c' }}","dateModified":"{{ post.updated_at|date:'c' }}","mainEntityOfPage":"{{ SITE_URL }}{{ post.get_absolute_url }}","author":{"@id":"{{ SITE_URL }}/#person"},"publisher":{"@id":"{{ SITE_URL }}/#person"}{% if post.cover_image %},"image":"{{ SITE_URL }}{{ post.cover_image.url }}"{% endif %},"keywords":"{{ post.tags|escapejs }}"},
 {"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"{{ SITE_URL }}/"},{"@type":"ListItem","position":2,"name":"Blog","item":"{{ SITE_URL }}/blog/"},{"@type":"ListItem","position":3,"name":"{{ post.title|escapejs }}"}]}]}</script>
 {% endblock %}
-{% block extra_js %}{% load static %}<script src="{% static 'js/article.js' %}" defer></script>{% endblock %}
+{% block extra_js %}{% load static %}<script src="{% static 'js/article.js' %}" defer></script><script src="{% static 'js/engagement.js' %}?v=1" defer></script>{% endblock %}
 {% block content %}
 <article class="art" style="--ac:{{ post.cover_accent }}">
   {% if is_preview %}<p class="preview-flag">Draft preview. Only you can see this page.</p>{% endif %}
@@ -110,11 +110,15 @@
       </div>
   </section>
   {% endif %}
+  <section class="wrap engagement-summary">
+    {% include 'engagement/_like_button.html' with target_type='post' target_id=post.pk like_count=post.like_count liked=post.liked_by_visitor %}
+  </section>
   <section class="wrap art-cta">
     <div class="by-av lg">{% include 'partials/logo.html' %}</div>
     <div><h2>Building something with Django?</h2><p>I am open to remote, on-site and contract roles. If this article is how you think about backends, we should talk.</p></div>
     <button class="btn btn-amber btn-lg" type="button" data-hire>Hire me</button>
   </section>
+  {% include 'engagement/_comments.html' with target_type='post' target_id=post.pk comments=comments comments_count=comments_count %}
   {% if related %}
   <section class="wrap block-sm" id="keep-reading"><h2 class="mb">Keep reading</h2>
     <div class="post-grid blog-card-grid">{% for r in related %}

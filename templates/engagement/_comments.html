@@ -1,0 +1,28 @@
+<section class="discussion wrap" id="comments" data-comment-section
+         data-comments-url="{% url 'engagement:comment' target_type target_id %}">
+  <header class="discussion-heading">
+    <div><span class="h-eyebrow">Join the conversation</span><h2>Comments <span data-comment-count>{{ comments_count }}</span></h2></div>
+    <p>Share a thoughtful note or ask a question.</p>
+  </header>
+  <div class="discussion-list" data-comment-list>
+    {% for comment in comments %}
+      {% include 'engagement/_comment.html' with comment=comment is_reply=False %}
+    {% empty %}
+      <p class="discussion-empty" data-comment-empty>No comments yet. Start the conversation.</p>
+    {% endfor %}
+  </div>
+  <form class="discussion-form" data-comment-form>
+    {% csrf_token %}
+    <div class="discussion-form-top"><div class="discussion-avatar" aria-hidden="true">Y</div><label>Your name<input name="name" maxlength="60" autocomplete="name" required></label></div>
+    <label class="sr" for="discussion-message-{{ target_type }}-{{ target_id }}">Your comment</label>
+    <textarea id="discussion-message-{{ target_type }}-{{ target_id }}" name="text" rows="3" maxlength="1000" placeholder="Write a comment…" required></textarea>
+    <div class="hp" aria-hidden="true"><label>Leave empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+    <input type="hidden" name="parent" value="">
+    <p class="discussion-replying" data-comment-replying hidden></p>
+    <p class="discussion-feedback" data-comment-feedback role="status" aria-live="polite" hidden></p>
+    <div class="discussion-form-actions">
+      <button class="btn btn-ghost btn-sm" type="button" data-comment-cancel hidden>Cancel reply</button>
+      <button class="btn btn-solid btn-sm" type="submit">Post comment</button>
+    </div>
+  </form>
+</section>
